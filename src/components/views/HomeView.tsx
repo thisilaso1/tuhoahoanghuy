@@ -231,7 +231,7 @@ export const HomeView: React.FC = () => {
 
           {/* Card 3 */}
           <div
-            onClick={() => navigateTo('/kinh-dich')}
+            onClick={() => navigateTo('/gieo-que')}
             className="group cursor-pointer rounded-2xl border border-amber-900/30 bg-slate-900/70 p-5 shadow-lg transition hover:border-amber-500/50 hover:bg-slate-900"
           >
             <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl border border-amber-600/30 bg-amber-600/10 text-amber-400">
@@ -241,7 +241,7 @@ export const HomeView: React.FC = () => {
               Kinh Dịch & Lục Hào
             </h4>
             <p className="mt-2 text-xs text-stone-400 leading-relaxed">
-              Không gian gieo 3 đồng xu cổ, 64 quẻ dịch, hào động biến hóa, Thế Ứng và lời dạy tu thân của bậc hiền triết.
+              Gieo quẻ Mai Hoa bằng 6 con số: quẻ chủ, hỗ, biến, hào động, Thế Ứng, Lục Thân, Lục Thần; lưu lịch sử khi đăng nhập.
             </p>
             <span className="mt-3 inline-flex items-center gap-1 text-[11px] font-medium text-amber-400">
               Gieo quẻ vấn bốc <ArrowRight size={12} />

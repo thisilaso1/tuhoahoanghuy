@@ -41,7 +41,7 @@ export const Footer: React.FC = () => {
                 </button>
               </li>
               <li>
-                <button onClick={() => navigateTo('/kinh-dich')} className="hover:text-amber-200 transition">
+                <button onClick={() => navigateTo('/gieo-que')} className="hover:text-amber-200 transition">
                   Kinh Dịch Lục Hào Bốc Quẻ
                 </button>
               </li>

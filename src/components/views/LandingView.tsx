@@ -164,12 +164,12 @@ const FEATURES = [
     status: 'Đang phát triển',
   },
   {
-    route: '/kinh-dich' as const,
+    route: '/gieo-que' as const,
     label: 'Kinh Dịch & Lục Hào',
-    desc: '64 quẻ · Thế Ứng · Lục Thần · Dụng thần',
+    desc: 'Gieo quẻ Mai Hoa 6 số · Quẻ chủ, hỗ, biến · Thế Ứng · Lục Thân · Lục Thần',
     icon: Compass,
     primary: false,
-    status: 'Đang phát triển',
+    status: '',
   },
   {
     route: '/van-han' as const,
