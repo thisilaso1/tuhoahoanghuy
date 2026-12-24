@@ -1,4 +1,6 @@
+import { CalendarDays } from 'lucide-react';
 import { LimitNumberInput } from './LimitNumberInput';
+import { buildNhatHanUrl } from '../views/NhatHanView';
 import { getAnnualPalaceNames, type AnnualLimitState, type MonthlyLimitMethod } from '../../domain/annualLimits';
 import { getMonthCanChi } from '../../domain/lunarCalendar';
 import { getAnnualTransformations, getTransformationsForStem } from '../../domain/tuHoaEngine';
@@ -33,7 +35,15 @@ export function KhamThienLimitLookup({ chart, limits, method, onMethodChange, le
     ...(isLeap ? [] : [{ title: 'Tứ Hóa lưu nguyệt', items: getTransformationsForStem(chart, monthStem, 'kham_thien') }]),
   ];
   return <section className="chart-workspace-toolbar mb-4 space-y-3 rounded-xl p-3" aria-labelledby="limit-lookup-title">
-    <h2 id="limit-lookup-title" className="font-semibold">Tra Tiểu hạn, Lưu niên và Nguyệt hạn</h2>
+    <div className="flex items-center justify-between gap-2">
+      <h2 id="limit-lookup-title" className="font-semibold">Tra Tiểu hạn, Lưu niên và Nguyệt hạn</h2>
+      <button type="button" disabled={isLeap} title={isLeap ? 'Chưa có quy tắc Nhật hạn cho tháng nhuận' : `Mở Nhật hạn tháng ${selectedLunarMonth} năm ${forecastYear} trong tab mới`}
+        aria-label={`Mở Nhật hạn tháng ${selectedLunarMonth} năm ${forecastYear} trong tab mới`}
+        onClick={() => window.open(buildNhatHanUrl(chart, forecastYear, selectedLunarMonth, method), '_blank', 'noopener')}
+        className="inline-flex items-center gap-1 rounded-lg border border-amber-900/40 px-2 py-1 text-sm disabled:opacity-40">
+        <CalendarDays size={16} aria-hidden="true" /> Nhật hạn
+      </button>
+    </div>
     <div className="flex flex-wrap gap-2">
       <LimitNumberInput key={lunarAge} label="Tuổi mụ" value={lunarAge}
         min={minAge} max={maxAge} onChange={changeAge} />

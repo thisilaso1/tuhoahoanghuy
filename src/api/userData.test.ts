@@ -77,3 +77,16 @@ describe('Lá số và ngày ứng hạn lưu trên máy chủ', () => {
     expect(JSON.parse(String(calls[1].init?.body)).birthInput).toMatchObject({ calendar: 'lunar', isLeapMonth: false, date: '2020-04-30' });
   });
 });
+
+describe('Liên kết trang Nhật hạn mở tab mới', () => {
+  it('giữ đủ thông tin lá số và tháng xem để mở lại đúng bảng', async () => {
+    const { buildNhatHanUrl, parseNhatHanParams } = await import('../components/views/NhatHanView');
+    const url = buildNhatHanUrl(chart, 2026, 11, 'tieu_han');
+    expect(url.startsWith('/nhat-han?')).toBe(true);
+    const params = parseNhatHanParams(url.slice(url.indexOf('?')))!;
+    expect(params).toMatchObject({ year: 2026, month: 11, method: 'tieu_han',
+      birth: { name: 'Canh Thìn', date: '2000-09-25', time: '10:20', gender: 'Nam', calendar: 'solar' } });
+    expect(parseNhatHanParams('?date=2000-09-25&time=10:20&gender=Nam&year=2026&month=13')).toBeNull();
+    expect(generateNatalChart(params.birth).palaces.map((p) => p.name)).toEqual(chart.palaces.map((p) => p.name));
+  });
+});

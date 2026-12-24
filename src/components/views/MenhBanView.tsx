@@ -1,6 +1,5 @@
 import { LimitNumberInput } from '../chart/LimitNumberInput';
 import { KhamThienLimitLookup } from '../chart/KhamThienLimitLookup';
-import { DailyLimitTable } from '../chart/DailyLimitTable';
 import { PalaceScoreBoard } from '../chart/PalaceScoreBoard';
 import { BinhHoanhPanel } from '../chart/BinhHoanhPanel';
 import { calculateAnnualLimitState, getLeapLunarMonth, type MonthlyLimitMethod } from '../../domain/annualLimits';
@@ -309,8 +308,6 @@ export const MenhBanView: React.FC = () => {
           setSelectedLunarMonth(month);
           setLeapMonthYear(leap ? activeChart.forecastYear : undefined);
         }} />}
-      {khamThienLimits && <DailyLimitTable chart={activeChart} lunarYear={activeChart.forecastYear}
-        lunarMonth={selectedLunarMonth} method={monthlyMethod} isLeap={isLeapMonth} />}
       {khamThienLimits && <PalaceScoreBoard key={activeChart.id} chart={activeChart} />}
       {khamThienLimits && <BinhHoanhPanel key={'bh-' + activeChart.id} chart={activeChart} lunarYear={activeChart.forecastYear}
         lunarMonth={selectedLunarMonth} isLeap={isLeapMonth} />}

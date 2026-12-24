@@ -15,6 +15,7 @@ import { ThuCacView } from './components/views/ThuCacView';
 import { HoSoView } from './components/views/HoSoView';
 import { CaiDatView } from './components/views/CaiDatView';
 import { LimitCalendarView } from './components/views/LimitCalendarView';
+import { NhatHanView } from './components/views/NhatHanView';
 
 const MainRouter: React.FC = () => {
   const { currentRoute, authenticatedUser } = useApp();
@@ -47,6 +48,8 @@ const MainRouter: React.FC = () => {
         return <CaiDatView />;
       case '/lich-ung-han':
         return <LimitCalendarView />;
+      case '/nhat-han':
+        return <NhatHanView />;
       default:
         return <LandingView />;
     }
