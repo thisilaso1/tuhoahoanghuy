@@ -19,7 +19,8 @@ export const Header: React.FC = () => {
 
   const navItems: Array<{ route: AppRoute; label: string; icon: React.ReactNode }> = [
     { route: '/', label: 'An Sao Lá Số', icon: <Grid size={15} /> },
-    ...(authenticatedUser ? [{ route: '/ho-so' as AppRoute, label: 'Lá Số Của Bạn', icon: <Grid size={15} /> }] : []),
+    ...(authenticatedUser ? [{ route: '/ho-so' as AppRoute, label: 'Lá Số Của Bạn', icon: <Grid size={15} /> },
+      { route: '/lich-ung-han' as AppRoute, label: 'Lịch Ứng Hạn', icon: <Calendar size={15} /> }] : []),
     { route: '/thien-co', label: 'AI Thiên Cơ', icon: <Sparkles size={15} /> },
     { route: '/tu-hoa', label: 'Tứ Hóa', icon: <Layers size={15} /> },
     { route: '/kinh-dich', label: 'Kinh Dịch', icon: <Compass size={15} /> },

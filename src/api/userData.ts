@@ -1,0 +1,115 @@
+// Saved charts and limit days (ngày ứng hạn) stored on the server per account.
+import type { BirthInput, NatalChart, TransformationType } from '../domain/types';
+import type { DailyLimitRow, TransformationCounts } from '../domain/dailyLimits';
+import { DAILY_LIMIT_PROFILE_ID } from '../domain/dailyLimits';
+
+export type ChartSchool = 'kham_thien' | 'nam_phai';
+
+export interface SavedChart {
+  id: string;
+  name: string;
+  school: ChartSchool;
+  birthInput: BirthInput;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type MatchStatus = 'pending' | 'matched' | 'partial' | 'missed';
+export const MATCH_LABELS: Record<MatchStatus, string> = {
+  pending: 'Chưa đối chiếu', matched: 'Đúng', partial: 'Đúng một phần', missed: 'Không đúng',
+};
+
+export interface LimitSnapshot {
+  counts: TransformationCounts;
+  combinations: string[];
+  transformations: { layer: string; type: TransformationType; star: string; palaceIndex: number }[];
+  profileId: string | null;
+}
+
+export interface LimitEvent {
+  id: string;
+  chartId: string;
+  chartName: string;
+  lunarDate: { day: number; month: number; year: number; isLeap: boolean };
+  solarDate: string;
+  branchIndex: number;
+  palaceName: string;
+  snapshot: LimitSnapshot;
+  prediction: string;
+  note: string;
+  actualEvent: string;
+  match: MatchStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const response = await fetch(path, {
+    ...init,
+    headers: init.body ? { 'Content-Type': 'application/json', ...(init.headers ?? {}) } : init.headers,
+  });
+  const data = response.status === 204 ? null : await response.json().catch(() => null);
+  if (!response.ok) {
+    throw new Error(response.status === 401 ? 'Vui lòng đăng nhập.' : data?.message ?? 'Không lưu được dữ liệu. Vui lòng thử lại.');
+  }
+  return data as T;
+}
+
+export const listCharts = (q = '') =>
+  call<{ items: SavedChart[] }>('/api/auth/charts' + (q ? '?q=' + encodeURIComponent(q) : '')).then((r) => r.items);
+export const createSavedChart = (name: string, birthInput: BirthInput, school: ChartSchool) =>
+  call<SavedChart>('/api/auth/charts', { method: 'POST', body: JSON.stringify({ name, birthInput, school }) });
+export const updateSavedChart = (id: string, change: { name?: string; school?: ChartSchool; birthInput?: Partial<BirthInput> }) =>
+  call<SavedChart>('/api/auth/charts/' + id, { method: 'PATCH', body: JSON.stringify(change) });
+export const deleteSavedChart = (id: string) =>
+  call<{ deleted: string; events: number }>('/api/auth/charts/' + id, { method: 'DELETE' });
+
+/** Birth inputs of a chart on screen, as stored for a saved chart. */
+export function chartBirthInput(chart: NatalChart): BirthInput {
+  return { name: chart.name, date: chart.solarDate, time: chart.time, gender: chart.gender, calendar: 'solar',
+    isLeapMonth: false, forecastYear: chart.forecastYear };
+}
+
+const sameNatal = (a: BirthInput, b: BirthInput) => a.date === b.date && a.time === b.time && a.gender === b.gender
+  && (a.calendar ?? 'solar') === (b.calendar ?? 'solar');
+
+/** The saved chart for the chart on screen, saving it first when the account does not have it yet. */
+export async function ensureSavedChart(chart: NatalChart, school: ChartSchool): Promise<SavedChart> {
+  const input = chartBirthInput(chart);
+  const existing = (await listCharts(chart.name)).find((item) => item.name === chart.name && sameNatal(item.birthInput, input));
+  return existing ?? createSavedChart(chart.name, input, school);
+}
+
+export function listLimitEvents(filter: { chartId?: string; palace?: string; month?: string; from?: string; to?: string } = {}) {
+  const query = new URLSearchParams(Object.entries(filter).filter(([, value]) => value) as [string, string][]);
+  const text = query.toString();
+  return call<{ items: LimitEvent[] }>('/api/auth/limit-events' + (text ? '?' + text : '')).then((r) => r.items);
+}
+
+/** Saves several limit days at once, each with the Tứ Hóa snapshot computed now. */
+export function saveLimitDays(chartId: string, rows: DailyLimitRow[], prediction: (row: DailyLimitRow) => string, note = '') {
+  const events = rows.map((row) => ({
+    lunarDate: { day: row.lunarDay, month: row.lunarMonth, year: row.lunarYear, isLeap: false },
+    solarDate: row.solarDate,
+    branchIndex: row.branchIndex,
+    palaceName: row.palaceName,
+    snapshot: { counts: row.counts, combinations: row.combinations, profileId: DAILY_LIMIT_PROFILE_ID,
+      transformations: row.transformations.map(({ layer, type, star, palaceIndex }) => ({ layer, type, star, palaceIndex })) },
+    prediction: prediction(row),
+    note,
+  }));
+  return call<{ items: LimitEvent[] }>('/api/auth/limit-events', { method: 'POST', body: JSON.stringify({ chartId, events }) })
+    .then((r) => r.items);
+}
+
+export const updateLimitEvent = (id: string, change: Partial<Pick<LimitEvent, 'prediction' | 'note' | 'actualEvent' | 'match'>>) =>
+  call<LimitEvent>('/api/auth/limit-events/' + id, { method: 'PATCH', body: JSON.stringify(change) });
+export const deleteLimitEvent = (id: string) => call<{ deleted: string }>('/api/auth/limit-events/' + id, { method: 'DELETE' });
+
+/** Default prediction text from the Tứ Hóa counts; the user edits it before or after saving. */
+export function defaultPrediction(row: DailyLimitRow): string {
+  const counts = (['Lộc', 'Quyền', 'Khoa', 'Kỵ'] as TransformationType[])
+    .filter((type) => row.counts[type]).map((type) => `${row.counts[type]} ${type}`).join(', ');
+  return `Nhật hạn tại ${row.palaceName}` + (counts ? `: ${counts}` : ': không có hóa tượng')
+    + (row.combinations.length ? ` (${row.combinations.join(', ')})` : '') + '.';
+}

@@ -14,6 +14,7 @@ import { VanHanView } from './components/views/VanHanView';
 import { ThuCacView } from './components/views/ThuCacView';
 import { HoSoView } from './components/views/HoSoView';
 import { CaiDatView } from './components/views/CaiDatView';
+import { LimitCalendarView } from './components/views/LimitCalendarView';
 
 const MainRouter: React.FC = () => {
   const { currentRoute, authenticatedUser } = useApp();
@@ -44,6 +45,8 @@ const MainRouter: React.FC = () => {
         return authenticatedUser ? <HoSoView /> : <AccountView key="profile-login" mode="login" />;
       case '/cai-dat':
         return <CaiDatView />;
+      case '/lich-ung-han':
+        return <LimitCalendarView />;
       default:
         return <LandingView />;
     }

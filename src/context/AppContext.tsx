@@ -19,7 +19,8 @@ export type AppRoute =
   | '/van-han'
   | '/thu-cac'
   | '/ho-so'
-  | '/cai-dat';
+  | '/cai-dat'
+  | '/lich-ung-han';
 
 export interface PersonalNote {
   id: string;
@@ -113,7 +114,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [currentRoute, setCurrentRoute] = useState<AppRoute>(() => {
     const path = window.location.pathname;
     const validRoutes: AppRoute[] = [
-      '/', '/dang-nhap', '/dang-ky', '/la-so', '/menh-ban', '/thien-co', '/tu-hoa', '/kinh-dich', '/van-han', '/thu-cac', '/ho-so', '/cai-dat',
+      '/', '/dang-nhap', '/dang-ky', '/la-so', '/menh-ban', '/thien-co', '/tu-hoa', '/kinh-dich', '/van-han', '/thu-cac', '/ho-so', '/cai-dat', '/lich-ung-han',
     ];
     if (validRoutes.includes(path as AppRoute)) return path as AppRoute;
     if (window.location.hash) {
