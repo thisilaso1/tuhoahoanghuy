@@ -1,12 +1,14 @@
 import { completeBirthDateSegment, formatBirthDateInput, parseBirthDateInput } from '../../domain/birthDateInput';
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
+import { saveBirthInput, type ChartSchool } from '../../api/userData';
 import { BirthInput, CalendarType, Gender } from '../../domain/types';
 import { getDayCanChi, getHourBranch, getYearCanChi, lunarToSolar, solarToLunar } from '../../domain/lunarCalendar';
 import { Sparkles, Calendar, Clock, ArrowRight, Moon, Compass, Orbit, Stars } from 'lucide-react';
 
 export const ChartCreationView: React.FC = () => {
-  const { createChart, navigateTo } = useApp();
+  const { createChart, navigateTo, authenticatedUser, settings } = useApp();
+  const [saveToAccount, setSaveToAccount] = useState(true);
 
   const [form, setForm] = useState<BirthInput>({
     name: '',
@@ -48,7 +50,12 @@ export const ChartCreationView: React.FC = () => {
     try {
       setSubmitting(true);
       const finalName = form.name.trim() || 'Vô Danh Cư Sĩ';
-      await createChart({ ...form, date: birthDate, name: finalName });
+      const input = { ...form, date: birthDate, name: finalName };
+      await createChart(input);
+      // Keep the birth inputs of every chart created (anyone, solar or lunar) in the account.
+      if (authenticatedUser && saveToAccount) {
+        await saveBirthInput(finalName, input, settings.school as ChartSchool).catch(() => undefined);
+      }
       setFormError('');
       navigateTo('/menh-ban');
     } catch (error) {
@@ -225,6 +232,10 @@ export const ChartCreationView: React.FC = () => {
             />
           </div>
 
+          {authenticatedUser && <label className="chart-create-form-footnote flex items-center gap-2">
+            <input type="checkbox" checked={saveToAccount} onChange={(event) => setSaveToAccount(event.target.checked)} />
+            Lưu lá số này vào tài khoản (mở lại sau ở Hồ sơ → Lá số đã lưu)
+          </label>}
           {/* Submit CTA */}
           <button
             type="submit"

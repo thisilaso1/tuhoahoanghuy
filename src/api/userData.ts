@@ -71,13 +71,17 @@ export function chartBirthInput(chart: NatalChart): BirthInput {
 }
 
 const sameNatal = (a: BirthInput, b: BirthInput) => a.date === b.date && a.time === b.time && a.gender === b.gender
-  && (a.calendar ?? 'solar') === (b.calendar ?? 'solar');
+  && (a.calendar ?? 'solar') === (b.calendar ?? 'solar') && Boolean(a.isLeapMonth) === Boolean(b.isLeapMonth);
+
+/** Saves a chart from its birth inputs (any person, solar or lunar), reusing an identical saved one. */
+export async function saveBirthInput(name: string, input: BirthInput, school: ChartSchool): Promise<SavedChart> {
+  const existing = (await listCharts(name)).find((item) => item.name === name && sameNatal(item.birthInput, input));
+  return existing ?? createSavedChart(name, { ...input, name }, school);
+}
 
 /** The saved chart for the chart on screen, saving it first when the account does not have it yet. */
-export async function ensureSavedChart(chart: NatalChart, school: ChartSchool): Promise<SavedChart> {
-  const input = chartBirthInput(chart);
-  const existing = (await listCharts(chart.name)).find((item) => item.name === chart.name && sameNatal(item.birthInput, input));
-  return existing ?? createSavedChart(chart.name, input, school);
+export function ensureSavedChart(chart: NatalChart, school: ChartSchool): Promise<SavedChart> {
+  return saveBirthInput(chart.name, chartBirthInput(chart), school);
 }
 
 export function listLimitEvents(filter: { chartId?: string; palace?: string; month?: string; from?: string; to?: string } = {}) {

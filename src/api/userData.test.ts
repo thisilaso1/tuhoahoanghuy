@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { defaultPrediction, ensureSavedChart, listLimitEvents, saveLimitDays, type SavedChart } from './userData';
+import { defaultPrediction, ensureSavedChart, listLimitEvents, saveBirthInput, saveLimitDays, type SavedChart } from './userData';
+import { draftToBirthInput } from '../components/views/SavedChartsPanel';
 import { calculateDailyLimits } from '../domain/dailyLimits';
 import { generateNatalChart } from '../domain/tuViEngine';
 import { limitRowForDate } from '../components/views/LimitCalendarView';
@@ -56,5 +57,23 @@ describe('Lá số và ngày ứng hạn lưu trên máy chủ', () => {
     const rows = calculateDailyLimits(chart, 2026, 1).rows;
     const row = limitRowForDate(saved, rows[9].solarDate);
     expect(row).toEqual(rows[9]);
+  });
+
+  it('lưu lá số của người khác từ thông tin nhập tay, kể cả âm lịch ngày 30 và tháng nhuận, không lưu trùng', async () => {
+    const draft = { name: ' Lê Thị Hoa ', gender: 'Nữ' as const, calendar: 'lunar' as const, day: '30', month: '4', year: '2020',
+      time: '07:15', isLeapMonth: true, school: 'kham_thien' as const };
+    const input = draftToBirthInput(draft);
+    expect(input).toMatchObject({ name: 'Lê Thị Hoa', date: '2020-04-30', calendar: 'lunar', isLeapMonth: true, time: '07:15', gender: 'Nữ' });
+    expect(draftToBirthInput({ ...draft, calendar: 'solar' }).isLeapMonth).toBe(false);
+    expect(() => draftToBirthInput({ ...draft, name: '' })).toThrow('Nhập họ tên.');
+    expect(() => draftToBirthInput({ ...draft, day: '31' })).toThrow(/Ngày sinh không hợp lệ/);
+    expect(() => draftToBirthInput({ ...draft, time: '7h' })).toThrow(/HH:mm/);
+    const existing = { ...saved, id: 'h1', name: 'Lê Thị Hoa', birthInput: { ...input } };
+    let calls = mockFetch([{ body: { items: [existing] } }]);
+    expect((await saveBirthInput(input.name, input, 'kham_thien')).id).toBe('h1');
+    expect(calls).toHaveLength(1);
+    calls = mockFetch([{ body: { items: [existing] } }, { status: 201, body: { ...existing, id: 'h2' } }]);
+    expect((await saveBirthInput(input.name, { ...input, isLeapMonth: false }, 'kham_thien')).id).toBe('h2');
+    expect(JSON.parse(String(calls[1].init?.body)).birthInput).toMatchObject({ calendar: 'lunar', isLeapMonth: false, date: '2020-04-30' });
   });
 });
