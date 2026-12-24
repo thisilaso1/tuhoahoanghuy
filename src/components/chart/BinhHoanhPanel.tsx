@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  analyzeBinhHoanh, findTuHoaBalances, HOA_ORIGIN_LABELS, NATURE_LABELS, RELATION_LABELS, TERM_LAYER_LABELS,
+  analyzeBinhHoanh, dailyBalanceFlow, findTuHoaBalances, HOA_ORIGIN_LABELS, NATURE_LABELS, RELATION_LABELS, TERM_LAYER_LABELS,
   type BinhHoanhVariable, type HoaTerm, type NatureLevel, type PalaceExpression, type RelationKind,
 } from '../../domain/binhHoanh';
 import { LAYER_LABELS, type TransformationLayer } from '../../domain/dailyLimits';
@@ -11,7 +11,7 @@ import { ArtificialBalanceSection, NaturalBalanceSection } from './BinhHoanhAnal
 
 interface Props { chart: NatalChart; lunarYear: number; lunarMonth: number; isLeap: boolean; monthlyMethod?: MonthlyLimitMethod }
 
-type Mode = 'tu_hoa' | 'tu_nhien' | 'nhan_tao' | 'dai_so';
+type Mode = 'nhat_han' | 'tu_hoa' | 'tu_nhien' | 'nhan_tao' | 'dai_so';
 const pad = (value: number) => String(value).padStart(2, '0');
 const ALL_LAYERS: TransformationLayer[] = ['NGUYEN_CUC', 'DAI_HAN', 'LUU_NIEN', 'NGUYET_HAN'];
 // Traditional 4×4 ring: palace (branch) index -> [column, row].
@@ -33,7 +33,7 @@ export function BinhHoanhPanel({ chart, lunarYear, lunarMonth, isLeap, monthlyMe
   const [weights, setWeights] = useState<Record<string, number>>({});
   const [focusPalace, setFocusPalace] = useState<number | null>(null);
   const [focusVariable, setFocusVariable] = useState<string | null>(null);
-  const [mode, setMode] = useState<Mode>('tu_hoa');
+  const [mode, setMode] = useState<Mode>('nhat_han');
 
   // Follow the Lưu niên / Nguyệt hạn chosen in the limit lookup.
   useEffect(() => { if (!isLeap) { const iso = firstSolarOfMonth(lunarYear, lunarMonth); if (iso) setReviewDate(iso); } }, [lunarYear, lunarMonth, isLeap]);
@@ -61,6 +61,7 @@ export function BinhHoanhPanel({ chart, lunarYear, lunarMonth, isLeap, monthlyMe
   const field = 'rounded border border-white/20 bg-transparent p-1 text-sm';
   const lunarText = lunar ? `âm ${lunar.lDay}/${lunar.lMonth}${lunar.isLeap ? ' nhuận' : ''}/${lunar.lYear}` : '';
   const modeSelect = <label className="flex flex-col">Cách tìm<select className={field} value={mode} onChange={(e) => setMode(e.target.value as Mode)}>
+    <option value="nhat_han">Nhật hạn di khí (Sinh niên + Đại vận + Lưu niên + Nguyệt hạn)</option>
     <option value="tu_hoa">Theo Tứ Hóa A·B·C·D tại ngày xét hạn</option>
     <option value="tu_nhien">Bình hoành tự nhiên (lá số gốc + mốc đời)</option>
     <option value="nhan_tao">Bình hoành nhân tạo trong tháng (theo Nguyệt hạn)</option>
@@ -70,8 +71,9 @@ export function BinhHoanhPanel({ chart, lunarYear, lunarMonth, isLeap, monthlyMe
     return <ArtificialBalanceSection chart={chart} reviewDate={reviewDate} setReviewDate={setReviewDate} lunarText={lunarText}
       modeSelect={modeSelect} solarToLunar={solarToLunar} monthlyMethod={monthlyMethod} />;
   }
-  if (mode === 'tu_hoa' && lunar) {
-    return <TuHoaBalanceSection chart={chart} lunarYear={lunar.lYear} lunarMonth={lunar.lMonth} isLeap={lunar.isLeap}
+  if ((mode === 'tu_hoa' || mode === 'nhat_han') && lunar) {
+    return <TuHoaBalanceSection key={mode} chart={chart} lunarYear={lunar.lYear} lunarMonth={lunar.lMonth} isLeap={lunar.isLeap}
+      lunarDay={lunar.lDay} daily={mode === 'nhat_han'} monthlyMethod={monthlyMethod}
       reviewDate={reviewDate} setReviewDate={setReviewDate} lunarText={lunarText} modeSelect={modeSelect} />;
   }
 
@@ -182,16 +184,27 @@ function VariableCard({ v, palaces, onClose }: { v: BinhHoanhVariable; palaces: 
 
 const LETTER_COLORS: Record<string, string> = { A: '#34c58a', B: '#e7b23c', C: '#3f7fd8', D: '#e2546c' };
 
-function TuHoaBalanceSection({ chart, lunarYear, lunarMonth, isLeap, reviewDate, setReviewDate, lunarText, modeSelect }: {
-  chart: NatalChart; lunarYear: number; lunarMonth: number; isLeap: boolean; reviewDate: string;
-  setReviewDate: (value: string) => void; lunarText: string; modeSelect: React.ReactNode;
+function TuHoaBalanceSection({ chart, lunarYear, lunarMonth, lunarDay, isLeap, daily = false, monthlyMethod = 'tieu_han', reviewDate, setReviewDate, lunarText, modeSelect }: {
+  chart: NatalChart; lunarYear: number; lunarMonth: number; lunarDay: number; isLeap: boolean; daily?: boolean; monthlyMethod?: MonthlyLimitMethod;
+  reviewDate: string; setReviewDate: (value: string) => void; lunarText: string; modeSelect: React.ReactNode;
 }) {
-  const [layers, setLayers] = useState<TransformationLayer[]>(['NGUYEN_CUC']);
-  const [focusPalace, setFocusPalace] = useState<number | null>(null);
+  // Nhật hạn di khí: đủ bốn lớp Hóa khí, cung Nhật hạn đi theo ngày xét hạn.
+  const [layers, setLayers] = useState<TransformationLayer[]>(daily ? ALL_LAYERS : ['NGUYEN_CUC']);
+  const [pickedPalace, setFocusPalace] = useState<number | null>(null);
   const [focusTerm, setFocusTerm] = useState<HoaTerm | null>(null);
+  const flow = useMemo(() => {
+    if (!daily || isLeap) return null;
+    try { return dailyBalanceFlow(chart, lunarYear, lunarMonth, monthlyMethod, layers); } catch { return null; }
+  }, [daily, chart, lunarYear, lunarMonth, monthlyMethod, layers, isLeap]);
+  const today = flow?.days.find((d) => d.row.lunarDay === lunarDay) ?? null;
+  const dayPalace = today?.row.branchIndex ?? null;
+  useEffect(() => { if (daily) setFocusPalace(null); }, [daily, reviewDate]);
+  // -1: the user cleared the Nhật hạn filter to see every relation of the month.
+  const focusPalace = pickedPalace === -1 ? null : pickedPalace ?? dayPalace;
   const balances = useMemo(() => {
+    if (flow) return flow.all;
     try { return findTuHoaBalances(chart, lunarYear, lunarMonth, { layers, includeMonth: !isLeap }); } catch { return []; }
-  }, [chart, lunarYear, lunarMonth, layers, isLeap]);
+  }, [flow, chart, lunarYear, lunarMonth, layers, isLeap]);
   const name = (index: number) => chart.palaces.find((p) => p.index === index)?.name ?? '';
   const field = 'rounded border border-white/20 bg-transparent p-1 text-sm';
   const shown = focusPalace === null ? balances : balances.filter((b) => b.left === focusPalace || b.right === focusPalace);
@@ -207,7 +220,7 @@ function TuHoaBalanceSection({ chart, lunarYear, lunarMonth, isLeap, reviewDate,
 
   return <section className="chart-workspace-toolbar mb-4 space-y-3 rounded-xl p-3" aria-labelledby="binh-hoanh-title">
     <div className="flex flex-wrap items-baseline justify-between gap-2">
-      <h2 id="binh-hoanh-title" className="font-semibold">Quan hệ bình hoành (tự động phát hiện)</h2>
+      <h2 id="binh-hoanh-title" className="font-semibold">{daily ? 'Nhật hạn di khí · bình hoành theo ngày' : 'Quan hệ bình hoành (tự động phát hiện)'}</h2>
       <span className="text-xs opacity-80">{balances.length} quan hệ · A Lộc · B Quyền · C Khoa · D Kỵ</span>
     </div>
     <div className="flex flex-wrap items-end gap-3 text-sm">
@@ -220,7 +233,18 @@ function TuHoaBalanceSection({ chart, lunarYear, lunarMonth, isLeap, reviewDate,
           {layer === 'NGUYEN_CUC' ? 'Sinh Hóa' : LAYER_LABELS[layer]}</label>)}
       </fieldset>
     </div>
-    <p className="text-xs opacity-75">Mỗi cung gồm Sinh Hóa (và lớp đã chọn) cùng Tự Hóa; hai cung có Phi Hóa nối nhau thì cung nhận được cộng Hóa phi nhập.
+    {daily && (isLeap ? <p className="text-sm">Chưa có quy tắc Nhật hạn cho tháng nhuận.</p> : flow && <>
+      <p className="text-sm">Nhật hạn {lunarText}: <strong>{today ? name(today.row.branchIndex) : '—'}</strong>
+        {today && ` · ${today.balances.length} quan hệ bình hoành có cung này`}</p>
+      <div className="flex flex-wrap gap-1" role="list" aria-label="Nhật hạn trong tháng">
+        {flow.days.map(({ row, balances: dayBalances }) => <button key={row.lunarDay} type="button" role="listitem"
+          onClick={() => setReviewDate(row.solarDate)} title={`${row.solarDate.split('-').reverse().join('/')} · ${row.palaceName} · ${dayBalances.length} quan hệ`}
+          className={`min-w-[3.4rem] rounded border px-1 py-0.5 text-left text-[11px] leading-tight ${row.lunarDay === lunarDay ? 'border-amber-300 bg-amber-500/15' : dayBalances.length ? 'border-emerald-400/40' : 'border-white/10 opacity-70'}`}>
+          <div className="font-semibold">{row.lunarDay}/{row.lunarMonth}{dayBalances.length ? <span className="ml-1 text-emerald-300">●{dayBalances.length}</span> : null}</div>
+          <div>{row.palaceName}</div></button>)}
+      </div>
+    </>)}
+    <p className="text-xs opacity-75">{daily && 'Nhật hạn dời mỗi ngày một cung (mùng 1 tại cung khởi Nguyệt hạn). Hóa khí cộng đủ Sinh niên, Đại vận, Lưu niên, Nguyệt hạn; mặc định lọc theo cung Nhật hạn của ngày xét hạn. '}Mỗi cung gồm Sinh Hóa (và lớp đã chọn) cùng Tự Hóa; hai cung có Phi Hóa nối nhau thì cung nhận được cộng Hóa phi nhập.
       Vế thiếu Hóa nào sẽ bổ khuyết bằng Phi Hóa xuất cùng loại của chính can cung đó (viền trắng).</p>
 
     <div className="grid gap-3 lg:grid-cols-[480px_1fr]">
@@ -231,9 +255,11 @@ function TuHoaBalanceSection({ chart, lunarYear, lunarMonth, isLeap, reviewDate,
           const [x1, y1] = center(focusTerm.fromPalaceIndex); const [x2, y2] = center(focusTerm.toPalaceIndex);
           return <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={LETTER_COLORS[focusTerm.letter]} strokeWidth={2.5} strokeDasharray="6 4" />; })()}
         {chart.palaces.map((palace) => { const [c, r] = RING[palace.index]; const active = focusPalace === palace.index;
-          return <g key={palace.index} onClick={() => setFocusPalace(active ? null : palace.index)} style={{ cursor: 'pointer' }} role="button" aria-label={`Cung ${palace.name}`}>
-            <rect x={c * 120 + 6} y={r * 70 + 6} width={108} height={58} rx={8} fill="rgba(10,20,32,.9)"
+          const isDay = dayPalace === palace.index;
+          return <g key={palace.index} onClick={() => setFocusPalace(active ? (isDay ? -1 : null) : palace.index)} style={{ cursor: 'pointer' }} role="button" aria-label={`Cung ${palace.name}${isDay ? ' (Nhật hạn)' : ''}`}>
+            <rect x={c * 120 + 6} y={r * 70 + 6} width={108} height={58} rx={8} fill={isDay ? 'rgba(242,198,109,.14)' : 'rgba(10,20,32,.9)'}
               stroke={active ? '#f2c66d' : linked.has(palace.index) ? '#9fb4c8' : 'rgba(255,255,255,.15)'} strokeWidth={active ? 2.5 : 1} />
+            {isDay && <text x={c * 120 + 110} y={r * 70 + 18} textAnchor="end" fill="#f2c66d" fontSize="9">Nhật hạn</text>}
             <text x={c * 120 + 60} y={r * 70 + 30} textAnchor="middle" fill="#e8eef5" fontSize="12">{palace.name}</text>
             <text x={c * 120 + 60} y={r * 70 + 48} textAnchor="middle" fill="#9fb4c8" fontSize="10">{palace.stem} {palace.branch}</text>
           </g>; })}

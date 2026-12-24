@@ -1,4 +1,4 @@
-import { collectLayeredTransformations, type TransformationLayer } from './dailyLimits';
+import { calculateDailyLimits, collectLayeredTransformations, type DailyLimitRow, type TransformationLayer } from './dailyLimits';
 import { calculateAnnualLimitState, type MonthlyLimitMethod } from './annualLimits';
 import { calculateAllFlyingTransformations } from './tuHoaEngine';
 import type { NatalChart, TransformationType } from './types';
@@ -418,4 +418,20 @@ export function findArtificialBalances(
     }
   }
   return results;
+}
+
+// ─── Nhật hạn di khí ─────────────────────────────────────────────────────────────────────────────────
+// Mỗi ngày Nhật hạn dời một cung (mùng 1 ở cung khởi Nguyệt hạn, thuận địa chi). Hóa khí của cả bốn lớp
+// Sinh niên + Đại vận + Lưu niên + Nguyệt hạn được cộng vào cung như ở chế độ A·B·C·D; mỗi ngày giữ lại các
+// quan hệ bình hoành mà cung Nhật hạn của ngày đó tham gia.
+
+export interface DailyBalanceDay { row: DailyLimitRow; balances: TuHoaBalance[] }
+
+export function dailyBalanceFlow(
+  chart: NatalChart, lunarYear: number, lunarMonth: number, method: MonthlyLimitMethod = 'tieu_han',
+  layers: TransformationLayer[] = ['NGUYEN_CUC', 'DAI_HAN', 'LUU_NIEN', 'NGUYET_HAN'],
+): { all: TuHoaBalance[]; days: DailyBalanceDay[] } {
+  const all = findTuHoaBalances(chart, lunarYear, lunarMonth, { layers, includeMonth: true });
+  const { rows } = calculateDailyLimits(chart, lunarYear, lunarMonth, method);
+  return { all, days: rows.map((row) => ({ row, balances: all.filter((b) => b.left === row.branchIndex || b.right === row.branchIndex) })) };
 }

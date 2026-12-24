@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { analyzeBinhHoanh, findTuHoaBalances, normalKey, normalizeTerms } from './binhHoanh';
+import { dailyBalanceFlow } from './binhHoanh';
 import { calculateAllFlyingTransformations } from './tuHoaEngine';
 import { collectLayeredTransformations } from './dailyLimits';
 import { generateNatalChart } from './tuViEngine';
@@ -136,5 +137,20 @@ describe('Bình hoành tự nhiên và nhân tạo', async () => {
         expect(b.text).toBe(b.rightTerms.map((t) => t.letter).join(' + '));
       }
     }
+  });
+});
+
+describe('Nhật hạn di khí', () => {
+  it('moves the Nhật hạn palace one palace a day and keeps the relations that palace joins, with all four Hóa layers', () => {
+    const chart = generateNatalChart({ name: 'Test', date: '2000-09-25', time: '10:25', gender: 'Nam', calendar: 'solar', forecastYear: 2026 });
+    const { all, days } = dailyBalanceFlow(chart, 2026, 11);
+    expect(days.length).toBeGreaterThanOrEqual(29);
+    for (let i = 1; i < days.length; i++) expect(days[i].row.branchIndex).toBe((days[i - 1].row.branchIndex + 1) % 12);
+    for (const { row, balances } of days) {
+      expect(balances.every((b) => b.left === row.branchIndex || b.right === row.branchIndex)).toBe(true);
+      expect(balances.length).toBe(all.filter((b) => b.left === row.branchIndex || b.right === row.branchIndex).length);
+    }
+    const origins = new Set(all.flatMap((b) => [...b.leftTerms, ...b.rightTerms]).map((t) => t.origin));
+    expect([...origins].some((o) => o === 'DAI_HAN' || o === 'LUU_NIEN' || o === 'NGUYET_HAN')).toBe(true);
   });
 });
