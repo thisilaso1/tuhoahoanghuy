@@ -17,6 +17,7 @@ export function setOpenedSavedChart(value: OpenedSavedChart | null) {
   current = value;
   listeners.forEach((listener) => listener());
 }
+export const getOpenedSavedChart = () => current;
 export function useOpenedSavedChart(): OpenedSavedChart | null {
   return useSyncExternalStore((listener) => { listeners.add(listener); return () => listeners.delete(listener); }, () => current);
 }

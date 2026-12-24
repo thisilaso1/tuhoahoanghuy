@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import {
-  defaultPrediction, deleteLimitEvent, deletePalaceScore, listBalanceTraces, listCharts, listLimitEvents, listPalaceScores, MATCH_LABELS, type BalanceTrace,
+  defaultPrediction, deleteLimitEvent, deletePalaceScore, listBalanceTraces, listAllCharts, listCharts, listLimitEvents, listPalaceScores, MATCH_LABELS, type BalanceTrace,
   saveLimitDays, updateLimitEvent, type LimitEvent, type MatchStatus, type PalaceScore, type SavedChart,
 } from '../../api/userData';
 import { calculateDailyLimits, LAYER_LABELS, type DailyLimitRow, type TransformationLayer } from '../../domain/dailyLimits';
@@ -43,22 +43,24 @@ export function LimitCalendarView() {
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
 
+  // Admin: "Tất cả" covers every account's charts.
+  const all = authenticatedUser?.role === 'admin';
   const load = useCallback(async () => {
     try {
-      const [loadedEvents, loadedScores, loadedTraces] = await Promise.all([listLimitEvents({ month, chartId, palace }), listPalaceScores({ month, chartId }),
-        listBalanceTraces({ month, chartId }).catch(() => [] as BalanceTrace[])]);
+      const [loadedEvents, loadedScores, loadedTraces] = await Promise.all([listLimitEvents({ month, chartId, palace, all }), listPalaceScores({ month, chartId, all }),
+        listBalanceTraces({ month, chartId, all }).catch(() => [] as BalanceTrace[])]);
       setTraces(loadedTraces.filter((trace) => !palace || trace.palaceName === palace));
       setEvents(loadedEvents);
       setScores(loadedScores.filter((score) => !palace || score.palaceName === palace));
     }
     catch (error) { setMessage(error instanceof Error ? error.message : 'Không tải được lịch ứng hạn.'); }
-  }, [month, chartId, palace]);
+  }, [month, chartId, palace, all]);
   useEffect(() => { if (authenticatedUser) void load(); }, [authenticatedUser, load]);
   useEffect(() => {
     if (!authenticatedUser) return;
-    listCharts().then((items) => { setCharts(items); setAddChartId((current) => current || items[0]?.id || ''); })
+    (all ? listAllCharts() : listCharts()).then((items) => { setCharts(items); setAddChartId((current) => current || items[0]?.id || ''); })
       .catch(() => setCharts([]));
-  }, [authenticatedUser]);
+  }, [authenticatedUser, all]);
 
   const [year, monthNumber] = month.split('-').map(Number);
   const cells = useMemo(() => {
@@ -129,7 +131,7 @@ export function LimitCalendarView() {
     </div>
     <div className="flex flex-wrap gap-2 text-sm">
       <label>Lá số <select className={field} value={chartId} onChange={(event) => setChartId(event.target.value)}>
-        <option value="">Tất cả</option>{charts.map((chart) => <option key={chart.id} value={chart.id}>{chart.name}</option>)}
+        <option value="">Tất cả</option>{charts.map((chart) => <option key={chart.id} value={chart.id}>{chart.name}{chart.owner ? ` · ${chart.owner.name || chart.owner.email}` : ''}</option>)}
       </select></label>
       <label>Cung chức <select className={field} value={palace} onChange={(event) => setPalace(event.target.value)}>
         <option value="">Tất cả</option>{PALACE_NAMES.map((name) => <option key={name} value={name}>{name}</option>)}
@@ -169,7 +171,7 @@ export function LimitCalendarView() {
       </h2>
       {selected.size > 0 && <div className="flex flex-wrap items-end gap-2 text-sm">
         <label>Lá số <select className={field} value={addChartId} onChange={(event) => setAddChartId(event.target.value)}>
-          {charts.map((chart) => <option key={chart.id} value={chart.id}>{chart.name}</option>)}
+          {charts.map((chart) => <option key={chart.id} value={chart.id}>{chart.name}{chart.owner ? ` · ${chart.owner.name || chart.owner.email}` : ''}</option>)}
         </select></label>
         <label className="flex min-w-[200px] flex-1 flex-col">Ghi chú<input className={field} value={addNote} onChange={(event) => setAddNote(event.target.value)} /></label>
         <button type="button" disabled={busy || !charts.length} onClick={addForSelected}

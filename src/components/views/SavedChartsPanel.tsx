@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import {
-  chartBirthInput, deleteSavedChart, ensureSavedChart, listCharts, saveBirthInput, updateSavedChart,
+  chartBirthInput, deleteSavedChart, ensureSavedChart, listAllCharts, listCharts, saveBirthInput, updateSavedChart,
   type ChartSchool, type SavedChart,
 } from '../../api/userData';
 import { setOpenedSavedChart } from '../../state/openedSavedChart';
@@ -69,8 +69,12 @@ function ChartFields({ draft, onChange }: { draft: ChartDraft; onChange: (draft:
 
 /** Charts saved in the account (anyone's): add, search by name, open without re-entering data, edit and delete. */
 export function SavedChartsPanel() {
-  const { activeChart, createChart, navigateTo, settings, savedCharts } = useApp();
+  const { activeChart, createChart, navigateTo, settings, savedCharts, authenticatedUser } = useApp();
   const school = settings.school as ChartSchool;
+  const isAdmin = authenticatedUser?.role === 'admin';
+  // Admin: every account's charts (default), or only their own.
+  const [allAccounts, setAllAccounts] = useState(true);
+  const showAll = isAdmin && allAccounts;
   const [items, setItems] = useState<SavedChart[]>([]);
   const [query, setQuery] = useState('');
   const [adding, setAdding] = useState<ChartDraft | null>(null);
@@ -79,9 +83,9 @@ export function SavedChartsPanel() {
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async (q: string) => {
-    try { setItems(await listCharts(q)); }
+    try { setItems(await (showAll ? listAllCharts(q) : listCharts(q))); }
     catch (error) { setMessage(error instanceof Error ? error.message : 'Không tải được danh sách lá số.'); }
-  }, []);
+  }, [showAll]);
   useEffect(() => { void load(''); }, [load]);
 
   const run = async (action: () => Promise<void>) => {
@@ -110,7 +114,7 @@ export function SavedChartsPanel() {
   });
   const open = (item: SavedChart) => run(async () => {
     const natal = await createChart({ ...item.birthInput, forecastYear: new Date().getFullYear() }, item.school);
-    setOpenedSavedChart({ savedId: item.id, natalId: natal.id });
+    setOpenedSavedChart({ savedId: item.id, natalId: natal.id, ownerName: item.owner?.name, ownerEmail: item.owner?.email });
     navigateTo('/menh-ban');
   });
   const remove = (item: SavedChart) => run(async () => {
@@ -130,7 +134,8 @@ export function SavedChartsPanel() {
 
   return <section className="rounded-xl border border-amber-900/30 p-4" aria-labelledby="saved-charts-title">
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <h2 id="saved-charts-title" className="font-semibold">Lá số đã lưu trong tài khoản</h2>
+      <h2 id="saved-charts-title" className="font-semibold">{showAll ? `Tất cả lá số của mọi tài khoản (${items.length})` : 'Lá số đã lưu trong tài khoản'}
+        {isAdmin && <span className="ml-2 rounded bg-amber-500/20 px-1.5 py-0.5 text-xs text-amber-200">Admin</span>}</h2>
       <div className="flex flex-wrap gap-2">
         <button type="button" disabled={busy} onClick={() => setAdding(adding ? null : emptyDraft(school))}
           className="rounded-lg bg-amber-200 px-3 py-1.5 text-sm font-semibold text-slate-950 disabled:opacity-40">+ Thêm lá số mới</button>
@@ -149,7 +154,8 @@ export function SavedChartsPanel() {
       </div>
     </div>}
     <form className="mt-3 flex gap-2" onSubmit={(event) => { event.preventDefault(); void load(query); }}>
-      <input className={field + ' flex-1'} placeholder="Tìm theo tên…" value={query} onChange={(event) => setQuery(event.target.value)} aria-label="Tìm lá số theo tên" />
+      {isAdmin && <label className="flex items-center gap-1 text-sm"><input type="checkbox" checked={allAccounts} onChange={(e) => setAllAccounts(e.target.checked)} />Mọi tài khoản</label>}
+      <input className={field + ' flex-1'} placeholder={showAll ? 'Tìm theo tên lá số, tên hoặc email chủ tài khoản…' : 'Tìm theo tên…'} value={query} onChange={(event) => setQuery(event.target.value)} aria-label="Tìm lá số theo tên" />
       <button type="submit" className="rounded-lg border border-amber-900/40 px-3 py-1 text-sm">Tìm</button>
     </form>
     {message && <p role="status" className="mt-2 text-sm">{message}</p>}
@@ -164,7 +170,8 @@ export function SavedChartsPanel() {
         </div> : <div className="flex flex-wrap items-center justify-between gap-2">
           <span><strong>{item.name}</strong> · {item.birthInput.gender} · {item.birthInput.date.split('-').reverse().join('/')}
             {item.birthInput.calendar === 'lunar' ? ` âm lịch${item.birthInput.isLeapMonth ? ' (tháng nhuận)' : ''}` : ''} · {item.birthInput.time}
-            {' · '}{SCHOOL_LABELS[item.school]}</span>
+            {' · '}{SCHOOL_LABELS[item.school]}
+            {item.owner && <><br /><span className="text-xs opacity-70">Tài khoản: {item.owner.name || '—'} ({item.owner.email || item.owner.id})</span></>}</span>
           <span className="flex gap-2">
             <button type="button" disabled={busy} onClick={() => open(item)} className="rounded border border-amber-900/40 px-2 py-0.5">Mở</button>
             <button type="button" onClick={() => setEditing({ id: item.id, draft: draftFrom(item) })} className="rounded border border-white/20 px-2 py-0.5">Sửa</button>
@@ -174,6 +181,7 @@ export function SavedChartsPanel() {
       </li>)}
       {!items.length && <li className="text-sm opacity-70">Chưa có lá số nào{query ? ' khớp với tên đã tìm' : ''}.</li>}
     </ul>
-    <p className="mt-2 text-xs opacity-70">Chỉ lưu thông tin đầu vào (họ tên, giới tính, ngày giờ sinh); lá số được an lại bằng engine khi mở. Dữ liệu tách riêng theo tài khoản.</p>
+    <p className="mt-2 text-xs opacity-70">Chỉ lưu thông tin đầu vào (họ tên, giới tính, ngày giờ sinh); lá số được an lại bằng engine khi mở.
+      {isAdmin ? ' Tài khoản admin xem, mở, sửa, xóa được lá số và toàn bộ dữ liệu (ngày ứng hạn, tính điểm, bình hoành, luận đoán, câu hỏi) của mọi tài khoản.' : ' Dữ liệu tách riêng theo tài khoản.'}</p>
   </section>;
 }

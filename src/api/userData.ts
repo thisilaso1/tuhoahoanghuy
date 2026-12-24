@@ -1,4 +1,5 @@
 // Saved charts and limit days (ngày ứng hạn) stored on the server per account.
+import { getOpenedSavedChart } from '../state/openedSavedChart';
 import type { BirthInput, NatalChart, TransformationType } from '../domain/types';
 import type { DailyLimitRow, TransformationCounts } from '../domain/dailyLimits';
 import { DAILY_LIMIT_PROFILE_ID } from '../domain/dailyLimits';
@@ -88,17 +89,23 @@ export async function saveBirthInput(name: string, input: BirthInput, school: Ch
 
 /** The saved chart for the chart on screen if the account already has it (does not create one). */
 export async function findSavedChart(chart: NatalChart): Promise<SavedChart | undefined> {
+  // Opened from a saved list (for an admin possibly another account's chart): use that saved chart.
+  const opened = getOpenedSavedChart();
+  if (opened && opened.natalId === chart.id) return getSavedChart(opened.savedId);
   const input = chartBirthInput(chart);
   return (await listCharts(chart.name)).find((item) => item.name === chart.name && sameNatal(item.birthInput, input));
 }
 
 /** The saved chart for the chart on screen, saving it first when the account does not have it yet. */
 export function ensureSavedChart(chart: NatalChart, school: ChartSchool): Promise<SavedChart> {
+  // Never copy an opened chart (e.g. a user's chart the admin is reading) into the current account.
+  const opened = getOpenedSavedChart();
+  if (opened && opened.natalId === chart.id) return getSavedChart(opened.savedId);
   return saveBirthInput(chart.name, chartBirthInput(chart), school);
 }
 
-export function listLimitEvents(filter: { chartId?: string; palace?: string; month?: string; from?: string; to?: string } = {}) {
-  const query = new URLSearchParams(Object.entries(filter).filter(([, value]) => value) as [string, string][]);
+export function listLimitEvents(filter: { chartId?: string; palace?: string; month?: string; from?: string; to?: string; all?: boolean } = {}) {
+  const query = new URLSearchParams(Object.entries({ ...filter, all: filter.all ? '1' : '' }).filter(([, value]) => value) as [string, string][]);
   const text = query.toString();
   return call<{ items: LimitEvent[] }>('/api/auth/limit-events' + (text ? '?' + text : '')).then((r) => r.items);
 }
@@ -157,8 +164,9 @@ export interface PalaceScoreInput {
   note: string;
 }
 
-export function listPalaceScores(filter: { chartId?: string; palaceIndex?: number; month?: string } = {}) {
+export function listPalaceScores(filter: { chartId?: string; palaceIndex?: number; month?: string; all?: boolean } = {}) {
   const query = new URLSearchParams();
+  if (filter.all) query.set('all', '1');
   if (filter.chartId) query.set('chartId', filter.chartId);
   if (filter.palaceIndex !== undefined) query.set('palaceIndex', String(filter.palaceIndex));
   if (filter.month) query.set('month', filter.month);
@@ -191,8 +199,9 @@ export interface BalanceTraceInput {
 export interface BalanceTrace extends BalanceTraceInput {
   id: string; chartId: string; chartName: string; actualEvent: string; match: MatchStatus; createdAt: string; updatedAt: string;
 }
-export function listBalanceTraces(filter: { chartId?: string; month?: string } = {}) {
+export function listBalanceTraces(filter: { chartId?: string; month?: string; all?: boolean } = {}) {
   const query = new URLSearchParams();
+  if (filter.all) query.set('all', '1');
   if (filter.chartId) query.set('chartId', filter.chartId);
   if (filter.month) query.set('month', filter.month);
   const text = query.toString();
