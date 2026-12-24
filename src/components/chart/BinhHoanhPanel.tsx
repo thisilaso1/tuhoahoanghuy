@@ -6,9 +6,11 @@ import {
 import { LAYER_LABELS, type TransformationLayer } from '../../domain/dailyLimits';
 import { lunarToSolar, solarToLunar } from '../../domain/lunarCalendar';
 import type { NatalChart } from '../../domain/types';
+import { ArtificialBalanceSection, NaturalBalanceSection } from './BinhHoanhAnalysis';
 
 interface Props { chart: NatalChart; lunarYear: number; lunarMonth: number; isLeap: boolean }
 
+type Mode = 'tu_hoa' | 'tu_nhien' | 'nhan_tao' | 'dai_so';
 const pad = (value: number) => String(value).padStart(2, '0');
 const ALL_LAYERS: TransformationLayer[] = ['NGUYEN_CUC', 'DAI_HAN', 'LUU_NIEN', 'NGUYET_HAN'];
 // Traditional 4×4 ring: palace (branch) index -> [column, row].
@@ -30,7 +32,7 @@ export function BinhHoanhPanel({ chart, lunarYear, lunarMonth, isLeap }: Props) 
   const [weights, setWeights] = useState<Record<string, number>>({});
   const [focusPalace, setFocusPalace] = useState<number | null>(null);
   const [focusVariable, setFocusVariable] = useState<string | null>(null);
-  const [mode, setMode] = useState<'tu_hoa' | 'dai_so'>('tu_hoa');
+  const [mode, setMode] = useState<Mode>('tu_hoa');
 
   // Follow the Lưu niên / Nguyệt hạn chosen in the limit lookup.
   useEffect(() => { if (!isLeap) { const iso = firstSolarOfMonth(lunarYear, lunarMonth); if (iso) setReviewDate(iso); } }, [lunarYear, lunarMonth, isLeap]);
@@ -57,9 +59,16 @@ export function BinhHoanhPanel({ chart, lunarYear, lunarMonth, isLeap }: Props) 
   const linked = new Set(result.relations.flatMap((r) => [r.left, r.right]));
   const field = 'rounded border border-white/20 bg-transparent p-1 text-sm';
   const lunarText = lunar ? `âm ${lunar.lDay}/${lunar.lMonth}${lunar.isLeap ? ' nhuận' : ''}/${lunar.lYear}` : '';
-  const modeSelect = <label className="flex flex-col">Cách tìm<select className={field} value={mode} onChange={(e) => setMode(e.target.value as 'tu_hoa' | 'dai_so')}>
-    <option value="tu_hoa">Theo Tứ Hóa A·B·C·D (bổ khuyết bằng Phi Hóa xuất)</option>
+  const modeSelect = <label className="flex flex-col">Cách tìm<select className={field} value={mode} onChange={(e) => setMode(e.target.value as Mode)}>
+    <option value="tu_hoa">Theo Tứ Hóa A·B·C·D tại ngày xét hạn</option>
+    <option value="tu_nhien">Bình hoành tự nhiên (lá số gốc + mốc đời)</option>
+    <option value="nhan_tao">Bình hoành nhân tạo (truy vết Phi Hóa)</option>
     <option value="dai_so">Đại số theo nguồn gốc biến (nâng cao)</option></select></label>;
+  if (mode === 'tu_nhien') return <NaturalBalanceSection chart={chart} modeSelect={modeSelect} />;
+  if (mode === 'nhan_tao') {
+    return <ArtificialBalanceSection chart={chart} reviewDate={reviewDate} setReviewDate={setReviewDate} lunarText={lunarText}
+      modeSelect={modeSelect} solarToLunar={solarToLunar} />;
+  }
   if (mode === 'tu_hoa' && lunar) {
     return <TuHoaBalanceSection chart={chart} lunarYear={lunar.lYear} lunarMonth={lunar.lMonth} isLeap={lunar.isLeap}
       reviewDate={reviewDate} setReviewDate={setReviewDate} lunarText={lunarText} modeSelect={modeSelect} />;

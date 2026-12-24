@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import {
-  defaultPrediction, deleteLimitEvent, deletePalaceScore, listCharts, listLimitEvents, listPalaceScores, MATCH_LABELS,
+  defaultPrediction, deleteLimitEvent, deletePalaceScore, listBalanceTraces, listCharts, listLimitEvents, listPalaceScores, MATCH_LABELS, type BalanceTrace,
   saveLimitDays, updateLimitEvent, type LimitEvent, type MatchStatus, type PalaceScore, type SavedChart,
 } from '../../api/userData';
 import { calculateDailyLimits, LAYER_LABELS, type DailyLimitRow, type TransformationLayer } from '../../domain/dailyLimits';
@@ -34,6 +34,7 @@ export function LimitCalendarView() {
   const [charts, setCharts] = useState<SavedChart[]>([]);
   const [events, setEvents] = useState<LimitEvent[]>([]);
   const [scores, setScores] = useState<PalaceScore[]>([]);
+  const [traces, setTraces] = useState<BalanceTrace[]>([]);
   const [chartId, setChartId] = useState('');
   const [palace, setPalace] = useState('');
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -44,7 +45,9 @@ export function LimitCalendarView() {
 
   const load = useCallback(async () => {
     try {
-      const [loadedEvents, loadedScores] = await Promise.all([listLimitEvents({ month, chartId, palace }), listPalaceScores({ month, chartId })]);
+      const [loadedEvents, loadedScores, loadedTraces] = await Promise.all([listLimitEvents({ month, chartId, palace }), listPalaceScores({ month, chartId }),
+        listBalanceTraces({ month, chartId }).catch(() => [] as BalanceTrace[])]);
+      setTraces(loadedTraces.filter((trace) => !palace || trace.palaceName === palace));
       setEvents(loadedEvents);
       setScores(loadedScores.filter((score) => !palace || score.palaceName === palace));
     }
@@ -152,6 +155,9 @@ export function LimitCalendarView() {
           {dayEvents.length > 3 && <div className="opacity-70">+{dayEvents.length - 3}</div>}
           {(scoresByDate.get(iso) ?? []).slice(0, 2).map((score) => <div key={score.id} className="mt-0.5 truncate rounded border border-sky-400/40 px-1">
             ⚖ {score.palaceName} {score.total}đ</div>)}
+          {traces.filter((trace) => trace.solarDate === iso).slice(0, 2).map((trace) => <div key={trace.id} title={trace.eventImage}
+            className="mt-0.5 truncate rounded border border-fuchsia-400/40 px-1">
+            ⇢ {trace.palaceName} {trace.state === 'balanced' ? 'cân bằng' : trace.hoaType}</div>)}
           {needsUpdate && <div className="text-amber-300">Cần cập nhật sự kiện</div>}
         </button>;
       })}

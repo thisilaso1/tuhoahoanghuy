@@ -97,3 +97,44 @@ describe('Quan hệ bình hoành', () => {
   });
 });
 
+
+describe('Bình hoành tự nhiên và nhân tạo', async () => {
+  const { findNaturalBalances, balanceTimeline, tracePhiHoaChain, incomingPhiHoa } = await import('./binhHoanh');
+  const chart = generateNatalChart({ name: 'Canh Thìn', date: '2000-09-25', time: '10:20', gender: 'Nam', calendar: 'solar', forecastYear: 2026 });
+  const name = (index: number) => chart.palaces.find((p) => p.index === index)!.name;
+
+  it('cấu trúc gốc có Phụ Mẫu A + B + D = Tật Ách A + B + D', () => {
+    const natural = findNaturalBalances(chart);
+    expect(natural.some((b) => name(b.left) === 'Phụ Mẫu' && name(b.right) === 'Tật Ách' && b.text === 'A + B + D')).toBe(true);
+  });
+
+  it('mốc thời gian chỉ ghi quan hệ chưa có trong cấu trúc gốc', () => {
+    const natalKeys = new Set(findNaturalBalances(chart).map((b) => `${Math.min(b.left, b.right)}-${Math.max(b.left, b.right)}:${b.text}`));
+    const timeline = balanceTimeline(chart, { toAge: 60 });
+    expect(timeline.length).toBeGreaterThan(0);
+    for (const milestone of timeline) {
+      expect(milestone.age).toBe(milestone.lunarYear - 2000 + 1);
+      for (const b of milestone.balances) expect(natalKeys.has(`${Math.min(b.left, b.right)}-${Math.max(b.left, b.right)}:${b.text}`)).toBe(false);
+    }
+    expect(timeline.find((m) => m.lunarYear === 2026)?.canChi ?? 'Bính Ngọ').toBe('Bính Ngọ');
+  });
+
+  it('truy vết Kỵ từ Tật Ách dừng ở Tự Hóa; mỗi bước đi theo Phi Hóa cùng loại của cung nhận', () => {
+    const tatAch = chart.palaces.find((p) => p.name === 'Tật Ách')!.index;
+    const trace = tracePhiHoaChain(chart, tatAch, 'Kỵ');
+    expect(trace.steps).toHaveLength(1);
+    expect(trace.end).toBe('tu_hoa');
+    expect(trace.steps[0]).toMatchObject({ from: tatAch, to: tatAch, star: 'Cự Môn', stem: 'Đinh', mode: 'ly_tam' });
+    for (let start = 0; start < 12; start++) {
+      for (const type of ['Lộc', 'Quyền', 'Khoa', 'Kỵ'] as const) {
+        const t = tracePhiHoaChain(chart, start, type);
+        expect(t.steps[0].from).toBe(start);
+        t.steps.slice(1).forEach((step, i) => expect(step.from).toBe(t.steps[i].to));
+        expect(t.steps.length).toBeLessThanOrEqual(12);
+      }
+    }
+    const quyen = tracePhiHoaChain(chart, tatAch, 'Quyền');
+    expect(name(quyen.steps[0].to)).toBe('Huynh Đệ');
+    expect(incomingPhiHoa(chart, tatAch, 'Lộc').map((s) => name(s.from))).toEqual(['Phụ Mẫu']);
+  });
+});

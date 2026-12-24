@@ -165,3 +165,33 @@ export const updatePalaceScore = (id: string, input: Partial<PalaceScoreInput>) 
   call<PalaceScore>('/api/auth/palace-scores/' + id, { method: 'PATCH', body: JSON.stringify(input) });
 export const deletePalaceScore = (id: string) => call<{ deleted: string }>('/api/auth/palace-scores/' + id, { method: 'DELETE' });
 
+
+// ─── Bình hoành nhân tạo: saved Phi Hóa traces ───
+export interface BalanceTraceStep { from: number; to: number; type: TransformationType; star: string; stem: string; mode: 'flying' | 'ly_tam' | 'huong_tam'; description: string }
+export interface BalanceTraceInput {
+  palaceIndex: number;
+  palaceName: string;
+  state: 'balanced' | 'unbalanced';
+  hoaType: TransformationType;
+  steps: BalanceTraceStep[];
+  end: 'tu_hoa' | 'loop' | 'max_steps' | null;
+  solarDate: string;
+  lunarDate: { day: number; month: number; year: number; isLeap: boolean };
+  eventImage: string;
+  note: string;
+}
+export interface BalanceTrace extends BalanceTraceInput {
+  id: string; chartId: string; chartName: string; actualEvent: string; match: MatchStatus; createdAt: string; updatedAt: string;
+}
+export function listBalanceTraces(filter: { chartId?: string; month?: string } = {}) {
+  const query = new URLSearchParams();
+  if (filter.chartId) query.set('chartId', filter.chartId);
+  if (filter.month) query.set('month', filter.month);
+  const text = query.toString();
+  return call<{ items: BalanceTrace[] }>('/api/auth/balance-traces' + (text ? '?' + text : '')).then((r) => r.items);
+}
+export const createBalanceTrace = (chartId: string, input: BalanceTraceInput) =>
+  call<BalanceTrace>('/api/auth/balance-traces', { method: 'POST', body: JSON.stringify({ chartId, ...input }) });
+export const updateBalanceTrace = (id: string, input: Partial<Pick<BalanceTrace, 'eventImage' | 'actualEvent' | 'note' | 'match'>>) =>
+  call<BalanceTrace>('/api/auth/balance-traces/' + id, { method: 'PATCH', body: JSON.stringify(input) });
+export const deleteBalanceTrace = (id: string) => call<{ deleted: string }>('/api/auth/balance-traces/' + id, { method: 'DELETE' });

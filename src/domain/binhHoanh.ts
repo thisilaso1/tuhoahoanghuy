@@ -320,3 +320,90 @@ export function findTuHoaBalances(
   }
   return results;
 }
+
+// ─── Bình hoành tự nhiên ─────────────────────────────────────────────────────────────────────────────
+// Cấu trúc gốc: chỉ Sinh Hóa + Tự Hóa + Phi Hóa của lá số. Mốc thời gian: mỗi năm âm lịch trong đời thêm Hóa
+// Đại hạn và Lưu niên; ghi lại những năm xuất hiện quan hệ bình hoành chưa có trong cấu trúc gốc.
+
+const balanceKey = (b: TuHoaBalance) => `${Math.min(b.left, b.right)}-${Math.max(b.left, b.right)}:${b.text}`;
+
+export function findNaturalBalances(chart: NatalChart): TuHoaBalance[] {
+  return findTuHoaBalances(chart, chart.lunarDate.year, chart.lunarDate.month, { layers: ['NGUYEN_CUC'] });
+}
+
+export interface BalanceMilestone {
+  lunarYear: number;
+  age: number;
+  canChi: string;
+  balances: TuHoaBalance[]; // relations that year which the natal structure does not have
+}
+
+export function balanceTimeline(
+  chart: NatalChart, options: { fromAge?: number; toAge?: number; layers?: TransformationLayer[] } = {},
+): BalanceMilestone[] {
+  const { fromAge = 1, toAge = 100, layers = ['DAI_HAN', 'LUU_NIEN'] } = options;
+  const natal = new Set(findNaturalBalances(chart).map(balanceKey));
+  const stems = ['Canh', 'Tân', 'Nhâm', 'Quý', 'Giáp', 'Ất', 'Bính', 'Đinh', 'Mậu', 'Kỷ'];
+  const branches = ['Thân', 'Dậu', 'Tuất', 'Hợi', 'Tý', 'Sửu', 'Dần', 'Mão', 'Thìn', 'Tỵ', 'Ngọ', 'Mùi'];
+  const milestones: BalanceMilestone[] = [];
+  for (let age = fromAge; age <= toAge; age++) {
+    const lunarYear = chart.lunarDate.year + age - 1;
+    if (lunarYear > 2199) break;
+    const balances = findTuHoaBalances(chart, lunarYear, 1, { layers: ['NGUYEN_CUC', ...layers.filter((l) => l !== 'NGUYET_HAN')] })
+      .filter((b) => !natal.has(balanceKey(b)));
+    if (balances.length) {
+      milestones.push({ lunarYear, age, canChi: `${stems[lunarYear % 10]} ${branches[lunarYear % 12]}`, balances });
+    }
+  }
+  return milestones;
+}
+
+// ─── Bình hoành nhân tạo: truy vết đường Phi Hóa ─────────────────────────────────────────────────────
+// Trạng thái cân bằng / mất cân bằng khí do người dùng xác lập (không tự suy ra). Với cung mất cân bằng, đi theo
+// Phi Hóa của loại đã chọn: cung phát khí -> cung nhận khí; nếu cung nhận tiếp tục phi cùng loại thì đi tiếp.
+// Dừng khi gặp Tự Hóa (khí thoát tại cung), khi quay lại một cung đã đi qua, hoặc sau 12 bước.
+
+export interface TraceStep {
+  from: number;
+  to: number;
+  type: TransformationType;
+  star: string;
+  stem: string;
+  mode: 'flying' | 'ly_tam' | 'huong_tam';
+  description: string;
+}
+
+export type TraceEnd = 'tu_hoa' | 'loop' | 'max_steps';
+export const TRACE_END_LABELS: Record<TraceEnd, string> = {
+  tu_hoa: 'Dừng ở Tự Hóa (khí thoát tại cung)', loop: 'Quay lại cung đã đi qua (vòng khép kín)', max_steps: 'Đủ 12 bước',
+};
+
+export interface PhiHoaTrace { start: number; type: TransformationType; steps: TraceStep[]; end: TraceEnd }
+
+export function tracePhiHoaChain(chart: NatalChart, start: number, type: TransformationType, maxSteps = 12): PhiHoaTrace {
+  const edges = calculateAllFlyingTransformations(chart, 'kham_thien');
+  const steps: TraceStep[] = [];
+  const visited = new Set([start]);
+  let current = start;
+  let end: TraceEnd = 'max_steps';
+  for (let i = 0; i < maxSteps; i++) {
+    const edge = edges.find((e) => e.sourcePalaceIndex === current && e.type === type)!;
+    steps.push({ from: edge.sourcePalaceIndex, to: edge.targetPalaceIndex, type, star: edge.star, stem: edge.sourceStem, mode: edge.mode,
+      description: edge.mode === 'ly_tam'
+        ? `Can ${edge.sourceStem} cung ${edge.sourcePalaceName} tự hóa ${type} (${edge.star}): khí thoát tại cung`
+        : `Can ${edge.sourceStem} cung ${edge.sourcePalaceName} phi ${type} (${edge.star}) sang ${edge.targetPalaceName}` });
+    if (edge.mode === 'ly_tam') { end = 'tu_hoa'; break; }
+    if (visited.has(edge.targetPalaceIndex)) { end = 'loop'; break; }
+    visited.add(edge.targetPalaceIndex);
+    current = edge.targetPalaceIndex;
+  }
+  return { start, type, steps, end };
+}
+
+/** Palaces whose stem flies a Hóa of ``type`` into ``palace`` (khí đi vào cung). */
+export function incomingPhiHoa(chart: NatalChart, palace: number, type: TransformationType): TraceStep[] {
+  return calculateAllFlyingTransformations(chart, 'kham_thien')
+    .filter((e) => e.targetPalaceIndex === palace && e.type === type && e.sourcePalaceIndex !== palace)
+    .map((e) => ({ from: e.sourcePalaceIndex, to: palace, type, star: e.star, stem: e.sourceStem, mode: e.mode,
+      description: `Can ${e.sourceStem} cung ${e.sourcePalaceName} phi ${type} (${e.star}) vào ${e.targetPalaceName}` }));
+}
