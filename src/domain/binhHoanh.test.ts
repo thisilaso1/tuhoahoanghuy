@@ -1,0 +1,82 @@
+import { describe, expect, it } from 'vitest';
+import { analyzeBinhHoanh, normalKey, normalizeTerms } from './binhHoanh';
+import { calculateAllFlyingTransformations } from './tuHoaEngine';
+import { collectLayeredTransformations } from './dailyLimits';
+import { generateNatalChart } from './tuViEngine';
+
+const t = (text: string) => text.split(' ').map((part) => ({ key: part.slice(1), sign: (part[0] === '-' ? -1 : 1) as 1 | -1 }));
+
+describe('Quan hệ bình hoành', () => {
+  const chart = generateNatalChart({ name: 'Canh Thìn', date: '2000-09-25', time: '10:20', gender: 'Nam', calendar: 'solar', forecastYear: 2026 });
+
+  it('chuẩn hóa đại số không phụ thuộc thứ tự biến và triệt tiêu A − A', () => {
+    expect(normalKey(t('+A +B'))).toBe(normalKey(t('+B +A')));
+    expect(normalKey(t('+A +B -C'))).toBe(normalKey(t('+B -C +A')));
+    expect(normalKey(t('+A +B -A'))).toBe(normalKey(t('+B')));
+    expect(normalizeTerms(t('+A -A'))).toEqual([]);
+    expect(normalKey(t('+A +A'))).not.toBe(normalKey(t('+A')));
+  });
+
+  it('dựng biểu thức 12 cung từ Sinh Hóa, Phi Hóa, Tự Hóa, Lưu niên, Nguyệt hạn và gán biến theo nguồn gốc', () => {
+    const result = analyzeBinhHoanh(chart, 2026, 3);
+    expect(result.expressions).toHaveLength(12);
+    const names = result.variables.map((v) => v.name);
+    expect(new Set(names).size).toBe(names.length);
+    const edges = calculateAllFlyingTransformations(chart, 'kham_thien');
+    const layers = collectLayeredTransformations(chart, 2026, 3).layers;
+    expect(result.variables.filter((v) => v.layer === 'PHI_HOA')).toHaveLength(edges.filter((e) => e.mode !== 'ly_tam').length);
+    expect(result.variables.filter((v) => v.layer === 'TU_HOA')).toHaveLength(edges.filter((e) => e.mode === 'ly_tam').length);
+    expect(result.variables.filter((v) => !['PHI_HOA', 'TU_HOA'].includes(v.layer))).toHaveLength(layers.length);
+    // Without cancellation every Phi Hóa variable is +1 in its target and −1 in its source, so they sum to zero.
+    const raw = analyzeBinhHoanh(chart, 2026, 3, { outgoingIsMinus: true });
+    const net = new Map<string, number>();
+    for (const expression of raw.expressions) for (const term of expression.terms) net.set(term.variable, (net.get(term.variable) ?? 0) + term.sign);
+    for (const variable of raw.variables.filter((v) => v.layer === 'PHI_HOA')) expect(net.get(variable.name) ?? 0).toBe(0);
+    for (const variable of raw.variables.filter((v) => v.layer === 'TU_HOA')) expect(net.get(variable.name)).toBe(-1);
+  });
+
+  it('chỉ ghi nhận quan hệ khi biểu thức hai vế tương đương sau chuẩn hóa', () => {
+    const result = analyzeBinhHoanh(chart, 2026, 3);
+    const byIndex = new Map(result.expressions.map((e) => [e.palaceIndex, e]));
+    for (const relation of result.relations) {
+      const [left, right] = [byIndex.get(relation.left)!, byIndex.get(relation.right)!];
+      expect(left.terms.length).toBeGreaterThan(0);
+      if (relation.kind === 'dong_nhat') expect(left.strictKey).toBe(right.strictKey);
+      if (relation.kind === 'tuong_duong') {
+        expect(left.natureKey).toBe(right.natureKey);
+        expect(left.strictKey).not.toBe(right.strictKey);
+      }
+    }
+  });
+
+  it('có trọng số thì tính điểm từng vế và tìm thêm quan hệ cân bằng theo điểm', () => {
+    const base = analyzeBinhHoanh(chart, 2026, 3);
+    const weights = Object.fromEntries(base.variables.map((v) => [v.id, 0]));
+    const weighted = analyzeBinhHoanh(chart, 2026, 3, { weights });
+    expect(weighted.expressions.filter((e) => e.terms.length).every((e) => e.value === 0)).toBe(true);
+    const balanced = weighted.relations.filter((r) => r.kind === 'can_bang_diem');
+    expect(balanced.length).toBeGreaterThan(0);
+    const structural = new Set(weighted.relations.filter((r) => r.kind !== 'can_bang_diem').map((r) => `${r.left}-${r.right}`));
+    expect(balanced.every((r) => !structural.has(`${r.left}-${r.right}`))).toBe(true);
+    expect(base.expressions.every((e) => e.value === null)).toBe(true);
+  });
+
+  it('cập nhật theo lưu niên và nguyệt hạn', () => {
+    const a = analyzeBinhHoanh(chart, 2026, 3);
+    const b = analyzeBinhHoanh(chart, 2027, 3);
+    const c = analyzeBinhHoanh(chart, 2026, 4, { includeMonth: false });
+    const layerIds = (r: typeof a, layer: string) => r.variables.filter((v) => v.layer === layer).map((v) => v.id).join();
+    expect(layerIds(a, 'LUU_NIEN')).not.toBe(layerIds(b, 'LUU_NIEN'));
+    expect(c.variables.some((v) => v.layer === 'NGUYET_HAN')).toBe(false);
+  });
+
+  it('mức tương đương và lớp Hóa điều chỉnh được', () => {
+    const strict = analyzeBinhHoanh(chart, 2026, 3);
+    const coarse = analyzeBinhHoanh(chart, 2026, 3, { natureLevel: 'type' });
+    expect(coarse.relations.length).toBeGreaterThanOrEqual(strict.relations.length);
+    expect(coarse.variables.every((v) => ['Lộc', 'Quyền', 'Khoa', 'Kỵ'].includes(v.nature))).toBe(true);
+    const phiOnly = analyzeBinhHoanh(chart, 2026, 3, { layers: [] });
+    expect(phiOnly.variables.every((v) => v.layer === 'PHI_HOA' || v.layer === 'TU_HOA')).toBe(true);
+  });
+});
+

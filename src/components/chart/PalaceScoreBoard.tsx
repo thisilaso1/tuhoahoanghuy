@@ -131,7 +131,7 @@ export function PalaceScoreBoard({ chart }: { chart: NatalChart }) {
     {summary && <div className="rounded-lg border border-amber-500/30 p-2 text-sm" aria-live="polite">
       <div>Dạng chữ: <strong>{summary.formula}</strong></div>
       <div>Dạng số: <strong>{summary.numeric}</strong></div>
-      <div className="text-xs opacity-70">Giá trị trong dạng số = giá trị × trọng số; tổng {summary.total} điểm.</div>
+      <div className="text-xs opacity-70">Giá trị trong dạng số = giá trị × trọng số; tổng {String(summary.total).replace('-', '−')} điểm.</div>
     </div>}
     <label className="flex flex-col text-sm">Ghi chú bản tính<input className={field} value={note} maxLength={4000} onChange={(e) => setNote(e.target.value)} /></label>
     {authenticatedUser ? <div className="flex flex-wrap gap-2 text-sm">
@@ -154,6 +154,6 @@ export function PalaceScoreBoard({ chart }: { chart: NatalChart }) {
         <div className="text-xs opacity-80">{score.formula} · {score.numeric}{score.note ? ' · ' + score.note : ''}</div>
       </li>)}</ul>
     </details>}
-    <p className="text-xs opacity-60">Tự Hóa lấy từ dữ liệu Phi Hóa hiện có (ly tâm: thoát khí, mặc định trừ; hướng tâm từ cung đối: bổ sung khí, mặc định cộng). Hiệu lực = giá trị × trọng số; {components.length ? `tổng hiện tại ${components.reduce((s, c) => s + c.sign * effectiveValue(c), 0)} điểm` : 'chưa có thành phần'}.</p>
+    <p className="text-xs opacity-60">Tự Hóa lấy từ dữ liệu Phi Hóa hiện có (ly tâm: thoát khí, mặc định trừ; hướng tâm từ cung đối: bổ sung khí, mặc định cộng). Hiệu lực = giá trị × trọng số; {components.length ? `tổng hiện tại ${String(Math.round(components.reduce((s, c) => s + c.sign * effectiveValue(c), 0) * 100) / 100).replace('-', '−')} điểm` : 'chưa có thành phần'}.</p>
   </section>;
 }

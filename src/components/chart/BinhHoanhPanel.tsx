@@ -1,0 +1,162 @@
+import { useEffect, useMemo, useState } from 'react';
+import {
+  analyzeBinhHoanh, NATURE_LABELS, RELATION_LABELS, TERM_LAYER_LABELS,
+  type BinhHoanhVariable, type NatureLevel, type PalaceExpression, type RelationKind,
+} from '../../domain/binhHoanh';
+import { LAYER_LABELS, type TransformationLayer } from '../../domain/dailyLimits';
+import { lunarToSolar, solarToLunar } from '../../domain/lunarCalendar';
+import type { NatalChart } from '../../domain/types';
+
+interface Props { chart: NatalChart; lunarYear: number; lunarMonth: number; isLeap: boolean }
+
+const pad = (value: number) => String(value).padStart(2, '0');
+const ALL_LAYERS: TransformationLayer[] = ['NGUYEN_CUC', 'DAI_HAN', 'LUU_NIEN', 'NGUYET_HAN'];
+// Traditional 4×4 ring: palace (branch) index -> [column, row].
+const RING: Record<number, [number, number]> = {
+  5: [0, 0], 6: [1, 0], 7: [2, 0], 8: [3, 0], 4: [0, 1], 9: [3, 1], 3: [0, 2], 10: [3, 2], 2: [0, 3], 1: [1, 3], 0: [2, 3], 11: [3, 3],
+};
+const COLORS: Record<RelationKind, string> = { dong_nhat: '#7dd3a7', tuong_duong: '#f2c66d', can_bang_diem: '#8ab8ff' };
+
+function firstSolarOfMonth(lunarYear: number, lunarMonth: number): string | null {
+  try { const s = lunarToSolar(1, lunarMonth, lunarYear, false); return `${s.year}-${pad(s.month)}-${pad(s.day)}`; } catch { return null; }
+}
+
+/** Tự động phát hiện quan hệ bình hoành giữa 12 cung từ dữ liệu Hóa của lá số. */
+export function BinhHoanhPanel({ chart, lunarYear, lunarMonth, isLeap }: Props) {
+  const [reviewDate, setReviewDate] = useState(() => firstSolarOfMonth(lunarYear, lunarMonth) ?? '');
+  const [natureLevel, setNatureLevel] = useState<NatureLevel>('type_star');
+  const [layers, setLayers] = useState<TransformationLayer[]>(ALL_LAYERS);
+  const [outgoing, setOutgoing] = useState(true);
+  const [weights, setWeights] = useState<Record<string, number>>({});
+  const [focusPalace, setFocusPalace] = useState<number | null>(null);
+  const [focusVariable, setFocusVariable] = useState<string | null>(null);
+
+  // Follow the Lưu niên / Nguyệt hạn chosen in the limit lookup.
+  useEffect(() => { if (!isLeap) { const iso = firstSolarOfMonth(lunarYear, lunarMonth); if (iso) setReviewDate(iso); } }, [lunarYear, lunarMonth, isLeap]);
+
+  const lunar = useMemo(() => {
+    const [y, m, d] = reviewDate.split('-').map(Number);
+    if (!y || !m || !d) return null;
+    try { return solarToLunar(d, m, y); } catch { return null; }
+  }, [reviewDate]);
+
+  const result = useMemo(() => {
+    if (!lunar) return { error: 'Chọn ngày xét hạn hợp lệ.' } as const;
+    try {
+      return analyzeBinhHoanh(chart, lunar.lYear, lunar.lMonth,
+        { natureLevel, layers, outgoingIsMinus: outgoing, includeMonth: !lunar.isLeap, weights });
+    } catch (error) { return { error: error instanceof Error ? error.message : 'Không phân tích được lá số.' } as const; }
+  }, [chart, lunar, natureLevel, layers, outgoing, weights]);
+
+  if ('error' in result) return <section className="chart-workspace-toolbar mb-4 rounded-xl p-3"><h2 className="font-semibold">Quan hệ bình hoành</h2><p className="text-sm">{result.error}</p></section>;
+
+  const variable = (name: string) => result.variables.find((v) => v.name === name)!;
+  const expression = (index: number) => result.expressions.find((e) => e.palaceIndex === index)!;
+  const containing = focusVariable ? new Set(result.expressions.filter((e) => e.terms.some((t) => t.variable === focusVariable)).map((e) => e.palaceIndex)) : null;
+  const linked = new Set(result.relations.flatMap((r) => [r.left, r.right]));
+  const field = 'rounded border border-white/20 bg-transparent p-1 text-sm';
+  const lunarText = lunar ? `âm ${lunar.lDay}/${lunar.lMonth}${lunar.isLeap ? ' nhuận' : ''}/${lunar.lYear}` : '';
+
+  const ExpressionChips = ({ expr }: { expr: PalaceExpression }) => <span className="inline-flex flex-wrap gap-1">
+    {expr.terms.length ? expr.terms.map((term, i) => <button type="button" key={i} onClick={() => setFocusVariable(term.variable)}
+      title={variable(term.variable).description}
+      className={`rounded px-1 ${focusVariable === term.variable ? 'bg-amber-300 text-slate-950' : 'bg-white/10'}`}>
+      {(i === 0 ? (term.sign < 0 ? '−' : '') : term.sign < 0 ? '− ' : '+ ') + term.variable}</button>) : '0'}
+  </span>;
+
+  const W = 4 * 120, H = 4 * 70;
+  const center = (index: number) => { const [c, r] = RING[index]; return [c * 120 + 60, r * 70 + 35]; };
+
+  return <section className="chart-workspace-toolbar mb-4 space-y-3 rounded-xl p-3" aria-labelledby="binh-hoanh-title">
+    <div className="flex flex-wrap items-baseline justify-between gap-2">
+      <h2 id="binh-hoanh-title" className="font-semibold">Quan hệ bình hoành (tự động phát hiện)</h2>
+      <span className="text-xs opacity-80">{result.relations.length} quan hệ · {result.variables.length} biến</span>
+    </div>
+    <div className="flex flex-wrap items-end gap-3 text-sm">
+      <label className="flex flex-col">Ngày xét hạn<input className={field} type="date" value={reviewDate} onChange={(e) => setReviewDate(e.target.value)} /></label>
+      <span className="pb-1">{lunarText}{lunar?.isLeap ? ' (tháng nhuận: chưa có quy tắc Nguyệt hạn, bỏ lớp Nguyệt hạn)' : ''}</span>
+      <label className="flex flex-col">Tương đương khi<select className={field} value={natureLevel} onChange={(e) => setNatureLevel(e.target.value as NatureLevel)}>
+        {(Object.keys(NATURE_LABELS) as NatureLevel[]).map((key) => <option key={key} value={key}>{NATURE_LABELS[key]}</option>)}</select></label>
+      <fieldset className="flex flex-wrap gap-2"><legend className="sr-only">Lớp Hóa</legend>
+        {ALL_LAYERS.map((layer) => <label key={layer} className="flex items-center gap-1">
+          <input type="checkbox" checked={layers.includes(layer)} onChange={(e) => setLayers(e.target.checked ? [...layers, layer] : layers.filter((l) => l !== layer))} />
+          {layer === 'NGUYEN_CUC' ? 'Sinh Hóa' : LAYER_LABELS[layer]}</label>)}
+        <label className="flex items-center gap-1"><input type="checkbox" checked={outgoing} onChange={(e) => setOutgoing(e.target.checked)} />Phi Hóa xuất tính trừ</label>
+      </fieldset>
+    </div>
+
+    <div className="grid gap-3 lg:grid-cols-[480px_1fr]">
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full max-w-[480px]" role="img" aria-label="Sơ đồ liên kết bình hoành giữa các cung">
+        {result.relations.map((r, i) => { const [x1, y1] = center(r.left); const [x2, y2] = center(r.right);
+          return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke={COLORS[r.kind]} strokeWidth={2} strokeDasharray={r.kind === 'can_bang_diem' ? '5 4' : undefined} opacity={0.85} />; })}
+        {result.expressions.map((expr) => { const [c, r] = RING[expr.palaceIndex]; const active = focusPalace === expr.palaceIndex;
+          const hit = containing?.has(expr.palaceIndex);
+          return <g key={expr.palaceIndex} onClick={() => setFocusPalace(expr.palaceIndex)} style={{ cursor: 'pointer' }} role="button" aria-label={`Cung ${expr.palaceName}`}>
+            <rect x={c * 120 + 6} y={r * 70 + 6} width={108} height={58} rx={8} fill={hit ? 'rgba(242,198,109,.25)' : 'rgba(10,20,32,.9)'}
+              stroke={active ? '#f2c66d' : linked.has(expr.palaceIndex) ? '#9fb4c8' : 'rgba(255,255,255,.15)'} strokeWidth={active ? 2.5 : 1} />
+            <text x={c * 120 + 60} y={r * 70 + 30} textAnchor="middle" fill="#e8eef5" fontSize="12">{expr.palaceName}</text>
+            <text x={c * 120 + 60} y={r * 70 + 48} textAnchor="middle" fill="#9fb4c8" fontSize="10">
+              {expr.terms.length} biến{expr.value !== null ? ` · ${expr.value}đ` : ''}</text>
+          </g>; })}
+        <text x={W / 2} y={H / 2 - 8} textAnchor="middle" fill="#9fb4c8" fontSize="11">Xanh: đồng nhất · Vàng: tương đương</text>
+        <text x={W / 2} y={H / 2 + 10} textAnchor="middle" fill="#9fb4c8" fontSize="11">Lam đứt: cân bằng điểm</text>
+      </svg>
+      <div className="space-y-2 text-sm">
+        {focusPalace !== null && <div className="rounded border border-amber-500/30 p-2">
+          <strong>{expression(focusPalace).palaceName} = </strong><ExpressionChips expr={expression(focusPalace)} />
+          {expression(focusPalace).value !== null && <span> = {expression(focusPalace).value} điểm</span>}
+        </div>}
+        {focusVariable && <VariableCard v={variable(focusVariable)} palaces={result.expressions.filter((e) => containing?.has(e.palaceIndex)).map((e) => e.palaceName)}
+          onClose={() => setFocusVariable(null)} />}
+        {focusPalace === null && !focusVariable && <p className="opacity-70">Nhấn vào một cung trên sơ đồ hoặc một biến để xem nguồn gốc Phi Hóa.</p>}
+      </div>
+    </div>
+
+    <div className="overflow-x-auto">
+      <table className="w-full text-sm">
+        <thead><tr className="text-left"><th className="p-1">Vế trái</th><th className="p-1">Biểu thức</th><th className="p-1">Vế phải</th><th className="p-1">Biểu thức</th>
+          <th className="p-1">Quan hệ</th><th className="p-1">Điểm</th><th className="p-1">Ngày xét hạn</th></tr></thead>
+        <tbody>{result.relations.map((r, i) => { const [l, rr] = [expression(r.left), expression(r.right)];
+          return <tr key={i} className="align-top">
+            <td className="p-1"><button type="button" className="underline" onClick={() => setFocusPalace(l.palaceIndex)}>{l.palaceName}</button></td>
+            <td className="p-1"><ExpressionChips expr={l} /></td>
+            <td className="p-1"><button type="button" className="underline" onClick={() => setFocusPalace(rr.palaceIndex)}>{rr.palaceName}</button></td>
+            <td className="p-1"><ExpressionChips expr={rr} /></td>
+            <td className="p-1"><span style={{ color: COLORS[r.kind] }}>{RELATION_LABELS[r.kind]}</span>
+              {r.equivalences.length > 0 && <div className="text-xs opacity-80">{r.equivalences.map(([a, b]) => `${a} ≡ ${b}`).join(', ')}</div>}</td>
+            <td className="p-1">{l.value !== null && rr.value !== null ? `${l.value} = ${rr.value}` : '—'}</td>
+            <td className="p-1">{reviewDate.split('-').reverse().join('/')}<div className="text-xs opacity-70">{lunarText}</div></td>
+          </tr>; })}
+        {!result.relations.length && <tr><td colSpan={7} className="p-2 opacity-70">
+          Không có cặp cung nào có biểu thức tương đương với các lớp và mức tương đương đang chọn. Thử mức "Cùng loại Hóa", đổi lớp Hóa hoặc nhập trọng số.</td></tr>}
+        </tbody>
+      </table>
+    </div>
+
+    <details className="text-sm">
+      <summary className="cursor-pointer">Biểu thức 12 cung, nguồn gốc biến và trọng số ({result.variables.length} biến)</summary>
+      <ul className="mt-2 space-y-1">{result.expressions.map((expr) => <li key={expr.palaceIndex}><strong>{expr.palaceName} = </strong><ExpressionChips expr={expr} />
+        {expr.value !== null && <span> = {expr.value} điểm</span>}</li>)}</ul>
+      <table className="mt-3 w-full text-xs">
+        <thead><tr className="text-left"><th className="p-1">Biến</th><th className="p-1">Nguồn gốc</th><th className="p-1">Lớp</th><th className="p-1">Trọng số</th></tr></thead>
+        <tbody>{result.variables.map((v) => <tr key={v.id}>
+          <td className="p-1"><button type="button" onClick={() => setFocusVariable(v.name)} className="font-semibold underline">{v.name}</button></td>
+          <td className="p-1">{v.description}</td><td className="p-1">{TERM_LAYER_LABELS[v.layer]}</td>
+          <td className="p-1"><input className={field + ' w-20'} type="number" step="0.5" aria-label={`Trọng số ${v.name}`} value={weights[v.id] ?? ''}
+            onChange={(e) => setWeights((current) => { const next = { ...current };
+              if (e.target.value === '') delete next[v.id]; else next[v.id] = Number(e.target.value); return next; })} /></td>
+        </tr>)}</tbody>
+      </table>
+      <p className="mt-1 text-xs opacity-70">Điểm của một vế chỉ hiện khi mọi biến của vế đó đã có trọng số.</p>
+    </details>
+  </section>;
+}
+
+function VariableCard({ v, palaces, onClose }: { v: BinhHoanhVariable; palaces: string[]; onClose: () => void }) {
+  return <div className="rounded border border-amber-500/30 p-2">
+    <div className="flex justify-between"><strong>Biến {v.name}</strong><button type="button" onClick={onClose} aria-label="Đóng">×</button></div>
+    <div>{v.description}</div>
+    <div className="text-xs opacity-80">Lớp: {TERM_LAYER_LABELS[v.layer]} · Hóa {v.type} · sao {v.star} · bản chất: {v.nature}</div>
+    <div className="text-xs">Có mặt trong biểu thức các cung: {palaces.join(', ') || '—'}</div>
+  </div>;
+}
