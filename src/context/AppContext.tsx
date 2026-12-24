@@ -22,7 +22,8 @@ export type AppRoute =
   | '/cai-dat'
   | '/lich-ung-han'
   | '/nhat-han'
-  | '/gieo-que';
+  | '/gieo-que'
+  | '/dien-dan';
 
 export interface PersonalNote {
   id: string;
@@ -44,6 +45,8 @@ export interface AuthenticatedUserProfile {
   isLeapMonth?: boolean;
   email?: string;
   role?: 'admin' | 'user';
+  /** /api/avatars/<id>, or null without an uploaded picture. */
+  avatarUrl?: string | null;
 }
 
 interface AppContextType {
@@ -118,7 +121,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [currentRoute, setCurrentRoute] = useState<AppRoute>(() => {
     const path = window.location.pathname;
     const validRoutes: AppRoute[] = [
-      '/', '/dang-nhap', '/dang-ky', '/la-so', '/menh-ban', '/thien-co', '/tu-hoa', '/kinh-dich', '/van-han', '/thu-cac', '/ho-so', '/cai-dat', '/lich-ung-han', '/nhat-han', '/gieo-que',
+      '/', '/dang-nhap', '/dang-ky', '/la-so', '/menh-ban', '/thien-co', '/tu-hoa', '/kinh-dich', '/van-han', '/thu-cac', '/ho-so', '/cai-dat', '/lich-ung-han', '/nhat-han', '/gieo-que', '/dien-dan',
     ];
     if (validRoutes.includes(path as AppRoute)) return path as AppRoute;
     if (window.location.hash) {

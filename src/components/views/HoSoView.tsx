@@ -5,6 +5,7 @@ import { ProfileLimitEvents } from './ProfileLimitEvents';
 import { AccountBirthProfile } from './AccountBirthProfile';
 import { SavedChartsPanel } from './SavedChartsPanel';
 import { AdminConsole } from './AdminConsole';
+import { AvatarUploader } from './AvatarUploader';
 import { useApp } from '../../context/AppContext';
 import { User, Trash2, Plus, Download, Upload, CheckCircle } from 'lucide-react';
 
@@ -112,6 +113,8 @@ export const HoSoView: React.FC = () => {
             onClick={() => { selectChart(profileChart); navigateTo('/menh-ban'); }}>Mở Mệnh bàn để tra hạn →</button>
         </> : <p className="text-sm text-stone-300">Lưu ngày sinh, giờ sinh và giới tính bên dưới để tự an lá số.</p>}
       </section>
+
+      {authenticatedUser && <AvatarUploader user={authenticatedUser} />}
 
       {authenticatedUser && <>
         <AccountBirthProfile key={authenticatedUser.id} user={authenticatedUser} />

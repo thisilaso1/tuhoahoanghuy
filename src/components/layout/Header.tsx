@@ -2,6 +2,7 @@ import React from 'react';
 import { useApp, AppRoute } from '../../context/AppContext';
 import { AccountLogin } from './AccountLogin';
 import { SealStamp } from '../common/SealStamp';
+import { Avatar } from '../common/Avatar';
 import {
   Compass,
   Sparkles,
@@ -13,6 +14,7 @@ import {
   Calendar,
   Grid,
   Hash,
+  MessagesSquare,
 } from 'lucide-react';
 
 export const Header: React.FC = () => {
@@ -28,6 +30,7 @@ export const Header: React.FC = () => {
     { route: '/gieo-que', label: 'Gieo Quẻ Mai Hoa', icon: <Hash size={15} /> },
     { route: '/van-han', label: 'Vận Trình', icon: <Calendar size={15} /> },
     { route: '/thu-cac', label: 'Thư Các', icon: <BookOpen size={15} /> },
+    { route: '/dien-dan', label: 'Diễn Đàn', icon: <MessagesSquare size={15} /> },
   ];
 
   const openFeatureMenu = () => {
@@ -70,13 +73,26 @@ export const Header: React.FC = () => {
           {authenticatedUser ? (
             <button
               onClick={() => navigateTo('/ho-so')}
-              className="flex items-center gap-2 rounded-full border border-amber-900/40 bg-slate-900/90 px-3 py-1 text-xs text-amber-200 transition hover:border-amber-500/60"
+              className="flex items-center gap-2 rounded-full border border-amber-900/40 bg-slate-900/90 py-1 pl-1 pr-3 text-xs text-amber-200 transition hover:border-amber-500/60"
               title={`Mở lá số tự an theo hồ sơ của ${authenticatedUser.name}`}
             >
-              <span className="inline-block h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" />
+              <span className="relative inline-flex">
+                <Avatar name={authenticatedUser.name} url={authenticatedUser.avatarUrl} size={24} />
+                <span className="absolute -bottom-0.5 -right-0.5 inline-block h-2 w-2 rounded-full border border-slate-900 bg-emerald-400 shadow-[0_0_8px_#34d399]" />
+              </span>
               <span className="max-w-[150px] truncate font-medium">{authenticatedUser.name}</span>
             </button>
           ) : null}
+          <button
+            onClick={() => navigateTo('/dien-dan')}
+            className={`rounded-full p-2 text-stone-300 transition hover:bg-slate-800 hover:text-amber-200 ${
+              currentRoute === '/dien-dan' ? 'bg-amber-500/20 text-amber-200' : ''
+            }`}
+            aria-label="Diễn đàn"
+            title="Diễn đàn"
+          >
+            <MessagesSquare size={16} />
+          </button>
           <AccountLogin />
 
           {/* Quick links to Profile & Settings */}

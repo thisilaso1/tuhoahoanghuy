@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  ArrowDown, ArrowRight, BookOpen, Calendar, Compass, Grid2X2, Layers, Sparkles,
+  ArrowDown, ArrowRight, BookOpen, Calendar, Compass, Grid2X2, Layers, MessagesSquare, Sparkles,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { HomePoemSection } from './HomePoemSection';
@@ -144,6 +144,14 @@ const FEATURES = [
     label: 'Tứ Hóa Khâm Thiên',
     desc: 'Phi tinh · Tự hóa Ly tâm & Hướng tâm · Đa phái',
     icon: Layers,
+    primary: false,
+    status: '',
+  },
+  {
+    route: '/dien-dan' as const,
+    label: 'Diễn Đàn',
+    desc: 'Đăng bài · Bình luận · Hỏi đáp cùng cộng đồng',
+    icon: MessagesSquare,
     primary: false,
     status: '',
   },
