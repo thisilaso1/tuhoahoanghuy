@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import {
-  defaultPrediction, deleteLimitEvent, listCharts, listLimitEvents, MATCH_LABELS, saveLimitDays, updateLimitEvent,
-  type LimitEvent, type MatchStatus, type SavedChart,
+  defaultPrediction, deleteLimitEvent, deletePalaceScore, listCharts, listLimitEvents, listPalaceScores, MATCH_LABELS,
+  saveLimitDays, updateLimitEvent, type LimitEvent, type MatchStatus, type PalaceScore, type SavedChart,
 } from '../../api/userData';
 import { calculateDailyLimits, LAYER_LABELS, type DailyLimitRow, type TransformationLayer } from '../../domain/dailyLimits';
 import { solarToLunar } from '../../domain/lunarCalendar';
@@ -33,6 +33,7 @@ export function LimitCalendarView() {
   const [month, setMonth] = useState(today().slice(0, 7));
   const [charts, setCharts] = useState<SavedChart[]>([]);
   const [events, setEvents] = useState<LimitEvent[]>([]);
+  const [scores, setScores] = useState<PalaceScore[]>([]);
   const [chartId, setChartId] = useState('');
   const [palace, setPalace] = useState('');
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -42,7 +43,11 @@ export function LimitCalendarView() {
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
-    try { setEvents(await listLimitEvents({ month, chartId, palace })); }
+    try {
+      const [loadedEvents, loadedScores] = await Promise.all([listLimitEvents({ month, chartId, palace }), listPalaceScores({ month, chartId })]);
+      setEvents(loadedEvents);
+      setScores(loadedScores.filter((score) => !palace || score.palaceName === palace));
+    }
     catch (error) { setMessage(error instanceof Error ? error.message : 'Không tải được lịch ứng hạn.'); }
   }, [month, chartId, palace]);
   useEffect(() => { if (authenticatedUser) void load(); }, [authenticatedUser, load]);
@@ -64,6 +69,11 @@ export function LimitCalendarView() {
     for (const event of events) map.set(event.solarDate, [...(map.get(event.solarDate) ?? []), event]);
     return map;
   }, [events]);
+  const scoresByDate = useMemo(() => {
+    const map = new Map<string, PalaceScore[]>();
+    for (const score of scores) map.set(score.solarDate, [...(map.get(score.solarDate) ?? []), score]);
+    return map;
+  }, [scores]);
 
   if (!authenticatedUser) {
     return <main className="mx-auto max-w-5xl p-4"><h1 className="text-xl font-semibold">Lịch ứng hạn</h1>
@@ -102,6 +112,7 @@ export function LimitCalendarView() {
   });
 
   const selectedEvents = [...selected].sort().flatMap((iso) => byDate.get(iso) ?? []);
+  const selectedScores = [...selected].sort().flatMap((iso) => scoresByDate.get(iso) ?? []);
   const field = 'rounded border border-white/20 bg-transparent p-1 text-sm';
 
   return <main className="mx-auto max-w-6xl space-y-4 p-4">
@@ -139,6 +150,8 @@ export function LimitCalendarView() {
             {event.palaceName} · L{event.snapshot.counts.Lộc} Q{event.snapshot.counts.Quyền} K{event.snapshot.counts.Khoa} K{event.snapshot.counts.Kỵ}
           </div>)}
           {dayEvents.length > 3 && <div className="opacity-70">+{dayEvents.length - 3}</div>}
+          {(scoresByDate.get(iso) ?? []).slice(0, 2).map((score) => <div key={score.id} className="mt-0.5 truncate rounded border border-sky-400/40 px-1">
+            ⚖ {score.palaceName} {score.total}đ</div>)}
           {needsUpdate && <div className="text-amber-300">Cần cập nhật sự kiện</div>}
         </button>;
       })}
@@ -158,6 +171,23 @@ export function LimitCalendarView() {
         <button type="button" onClick={() => setSelected(new Set())} className="rounded border border-white/20 px-2 py-1">Bỏ chọn</button>
       </div>}
       {selectedEvents.map((event) => <EventEditor key={event.id} event={event} busy={busy} run={run} reload={load} />)}
+      {selectedScores.length > 0 && <div className="space-y-2">
+        <h3 className="text-sm font-semibold">Điểm Phi Hóa đã tính (đối chiếu với sự kiện thực tế)</h3>
+        {selectedScores.map((score) => <article key={score.id} className="rounded-lg border border-sky-400/40 p-3 text-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <strong>{score.chartName} · {score.solarDate.split('-').reverse().join('/')} (âm {score.lunarDate.day}/{score.lunarDate.month}/{score.lunarDate.year}) · Cung {score.palaceName} · {score.total} điểm</strong>
+            <button type="button" disabled={busy} className="rounded border border-red-400/40 px-2 text-red-300" onClick={() => run(async () => {
+              if (!window.confirm('Xóa bản tính điểm này?')) return;
+              await deletePalaceScore(score.id); await load();
+            })}>Xóa</button>
+          </div>
+          <div>{score.formula}</div><div>{score.numeric}</div>
+          <ul className="mt-1 text-xs opacity-80">{score.components.map((c) => <li key={c.key}>{c.key} = {c.name}: {c.sign < 0 ? '−' : '+'}{c.value}{c.weight !== 1 ? ` × ${c.weight}` : ''}{c.note ? ` (${c.note})` : ''}</li>)}</ul>
+          {score.note && <div className="text-xs">Ghi chú: {score.note}</div>}
+          {(byDate.get(score.solarDate) ?? []).filter((event) => event.chartId === score.chartId && event.actualEvent).map((event) =>
+            <div key={event.id} className="mt-1 text-xs">Sự kiện thực tế: {event.actualEvent} · {MATCH_LABELS[event.match]}</div>)}
+        </article>)}
+      </div>}
     </section>
   </main>;
 }

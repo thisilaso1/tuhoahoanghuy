@@ -2,6 +2,7 @@
 import type { BirthInput, NatalChart, TransformationType } from '../domain/types';
 import type { DailyLimitRow, TransformationCounts } from '../domain/dailyLimits';
 import { DAILY_LIMIT_PROFILE_ID } from '../domain/dailyLimits';
+import type { ScoreComponent } from '../domain/palaceScore';
 
 export type ChartSchool = 'kham_thien' | 'nam_phai';
 
@@ -79,6 +80,12 @@ export async function saveBirthInput(name: string, input: BirthInput, school: Ch
   return existing ?? createSavedChart(name, { ...input, name }, school);
 }
 
+/** The saved chart for the chart on screen if the account already has it (does not create one). */
+export async function findSavedChart(chart: NatalChart): Promise<SavedChart | undefined> {
+  const input = chartBirthInput(chart);
+  return (await listCharts(chart.name)).find((item) => item.name === chart.name && sameNatal(item.birthInput, input));
+}
+
 /** The saved chart for the chart on screen, saving it first when the account does not have it yet. */
 export function ensureSavedChart(chart: NatalChart, school: ChartSchool): Promise<SavedChart> {
   return saveBirthInput(chart.name, chartBirthInput(chart), school);
@@ -117,3 +124,44 @@ export function defaultPrediction(row: DailyLimitRow): string {
   return `Nhật hạn tại ${row.palaceName}` + (counts ? `: ${counts}` : ': không có hóa tượng')
     + (row.combinations.length ? ` (${row.combinations.join(', ')})` : '') + '.';
 }
+
+export interface PalaceScore {
+  id: string;
+  chartId: string;
+  chartName: string;
+  palaceIndex: number;
+  palaceName: string;
+  solarDate: string;
+  lunarDate: { day: number; month: number; year: number; isLeap: boolean };
+  components: ScoreComponent[];
+  formula: string;
+  numeric: string;
+  total: number;
+  note: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PalaceScoreInput {
+  palaceIndex: number;
+  palaceName: string;
+  solarDate: string;
+  lunarDate: { day: number; month: number; year: number; isLeap: boolean };
+  components: ScoreComponent[];
+  note: string;
+}
+
+export function listPalaceScores(filter: { chartId?: string; palaceIndex?: number; month?: string } = {}) {
+  const query = new URLSearchParams();
+  if (filter.chartId) query.set('chartId', filter.chartId);
+  if (filter.palaceIndex !== undefined) query.set('palaceIndex', String(filter.palaceIndex));
+  if (filter.month) query.set('month', filter.month);
+  const text = query.toString();
+  return call<{ items: PalaceScore[] }>('/api/auth/palace-scores' + (text ? '?' + text : '')).then((r) => r.items);
+}
+export const createPalaceScore = (chartId: string, input: PalaceScoreInput) =>
+  call<PalaceScore>('/api/auth/palace-scores', { method: 'POST', body: JSON.stringify({ chartId, ...input }) });
+export const updatePalaceScore = (id: string, input: Partial<PalaceScoreInput>) =>
+  call<PalaceScore>('/api/auth/palace-scores/' + id, { method: 'PATCH', body: JSON.stringify(input) });
+export const deletePalaceScore = (id: string) => call<{ deleted: string }>('/api/auth/palace-scores/' + id, { method: 'DELETE' });
+

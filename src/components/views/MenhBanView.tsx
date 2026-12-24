@@ -1,6 +1,7 @@
 import { LimitNumberInput } from '../chart/LimitNumberInput';
 import { KhamThienLimitLookup } from '../chart/KhamThienLimitLookup';
 import { DailyLimitTable } from '../chart/DailyLimitTable';
+import { PalaceScoreBoard } from '../chart/PalaceScoreBoard';
 import { calculateAnnualLimitState, getLeapLunarMonth, type MonthlyLimitMethod } from '../../domain/annualLimits';
 import React, { useState, useRef } from 'react';
 import { useApp } from '../../context/AppContext';
@@ -309,6 +310,7 @@ export const MenhBanView: React.FC = () => {
         }} />}
       {khamThienLimits && <DailyLimitTable chart={activeChart} lunarYear={activeChart.forecastYear}
         lunarMonth={selectedLunarMonth} method={monthlyMethod} isLeap={isLeapMonth} />}
+      {khamThienLimits && <PalaceScoreBoard key={activeChart.id} chart={activeChart} />}
 
       {/* Give the birth chart the full row; palace details follow below it. */}
       <div className="chart-and-filter-layout">
