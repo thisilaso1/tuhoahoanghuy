@@ -33,9 +33,13 @@ interface PhiHoaFilterPanelProps {
   onNamPhaiRelationChange?: (options: NamPhaiRelationOptions) => void;
   namPhaiLayoutMode?: NamPhaiLayoutMode;
   onNamPhaiLayoutChange?: (mode: NamPhaiLayoutMode) => void;
+  /** Khâm Thiên: show/hide markers of the viewing year's and selected month's stem Tứ Hóa. */
+  periodToggles?: Array<{ key: string; label: string; checked: boolean; disabled?: boolean; hint?: string; onChange: (checked: boolean) => void }>;
+  annualStem?: Stem;
+  monthStem?: Stem | null;
 }
 
-export const PhiHoaFilterPanel: React.FC<PhiHoaFilterPanelProps> = ({ visibility, onChange, school, birthStem, showDefaultPhiHoa = true, onShowDefaultPhiHoaChange, selectedPalaceStems, namPhaiRelationOptions, onNamPhaiRelationChange, namPhaiLayoutMode, onNamPhaiLayoutChange }) => {
+export const PhiHoaFilterPanel: React.FC<PhiHoaFilterPanelProps> = ({ visibility, onChange, school, birthStem, showDefaultPhiHoa = true, onShowDefaultPhiHoaChange, selectedPalaceStems, namPhaiRelationOptions, onNamPhaiRelationChange, namPhaiLayoutMode, onNamPhaiLayoutChange, periodToggles = [], annualStem, monthStem }) => {
   const [open, setOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<'filter' | 'table'>('filter');
   const panelRef = useRef<HTMLElement>(null);
@@ -108,6 +112,10 @@ export const PhiHoaFilterPanel: React.FC<PhiHoaFilterPanelProps> = ({ visibility
         <input type="checkbox" checked={showDefaultPhiHoa} onChange={(event) => onShowDefaultPhiHoaChange(event.target.checked)} />
         <span>Hiện đường Phi Hóa mặc định</span>
       </label>}
+      {periodToggles.map((toggle) => <label key={toggle.key} className="phi-hoa-filter-option" title={toggle.hint}>
+        <input type="checkbox" checked={toggle.checked} disabled={toggle.disabled} onChange={(event) => toggle.onChange(event.target.checked)} />
+        <span>{toggle.label}</span>
+      </label>)}
       <p className="phi-hoa-filter-note">Lọc đường Phi Hóa từ cung đã chọn và sơ đồ</p>
       <div className="phi-hoa-filter-options">
         {OPTIONS.map(({ type, symbol }) => <label key={type} className={`phi-hoa-filter-option phi-hoa-${type === 'Lộc' ? 'loc' : type === 'Quyền' ? 'quyen' : type === 'Khoa' ? 'khoa' : 'ky'}`}>
@@ -122,7 +130,7 @@ export const PhiHoaFilterPanel: React.FC<PhiHoaFilterPanelProps> = ({ visibility
       </div> : <div className="tuhoa-quick-reference" role="tabpanel" aria-label="Bảng Tứ Hóa Thập Thiên Can">
         <div className="tuhoa-reference-heading"><div><strong>Bảng Tứ Hóa Thập Thiên Can</strong><small>{school === 'kham_thien' ? 'Profile Khâm Thiên' : 'Profile Nam Phái'}</small></div><div className="tuhoa-reference-legend"><span className="phi-hoa-loc">A Lộc</span><span className="phi-hoa-quyen">B Quyền</span><span className="phi-hoa-khoa">C Khoa</span><span className="phi-hoa-ky">D Kỵ</span></div></div>
         <div className="tuhoa-reference-scroll"><table><thead><tr><th>Can</th><th>Lộc</th><th>Quyền</th><th>Khoa</th><th>Kỵ</th></tr></thead><tbody>{STEMS.map((stem) => {
-          const labels = [birthStem === stem ? 'Can năm sinh' : '', ...(selectedStems.get(stem) ?? []).map((name) => `Can cung ${name}`)].filter(Boolean);
+          const labels = [birthStem === stem ? 'Can năm sinh' : '', annualStem === stem ? 'Can năm xem' : '', monthStem === stem ? 'Can tháng' : '', ...(selectedStems.get(stem) ?? []).map((name) => `Can cung ${name}`)].filter(Boolean);
           return <tr key={stem} className={`${birthStem === stem ? 'is-birth-stem' : ''} ${(selectedStems.has(stem)) ? 'is-selected-palace-stem' : ''}`}><th scope="row"><span>{stem}</span>{labels.length > 0 && <small>{labels.join(' · ')}</small>}</th><td>{rules[stem].Lộc}</td><td>{rules[stem].Quyền}</td><td>{rules[stem].Khoa}</td><td>{rules[stem].Kỵ}</td></tr>;
         })}</tbody></table></div>
       </div>}

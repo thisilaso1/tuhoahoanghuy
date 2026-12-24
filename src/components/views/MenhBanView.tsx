@@ -370,7 +370,15 @@ export const MenhBanView: React.FC = () => {
           namPhaiLayoutMode={namPhaiLayoutMode}
           onNamPhaiLayoutChange={setNamPhaiDensity}
         />}
-        {school === 'kham_thien' && <PhiHoaFilterPanel visibility={phiHoaVisibility} onChange={setPhiHoaVisibility} showDefaultPhiHoa={showDefaultPhiHoa} onShowDefaultPhiHoaChange={setShowDefaultPhiHoa} school={school} birthStem={activeChart.birthCanChi.year.stem} selectedPalaceStems={selectedPhiPalaceIndices.map((index) => ({ name: activeChart.palaces[index].name, stem: activeChart.palaces[index].stem }))} />}
+        {school === 'kham_thien' && <PhiHoaFilterPanel visibility={phiHoaVisibility} onChange={setPhiHoaVisibility} showDefaultPhiHoa={showDefaultPhiHoa} onShowDefaultPhiHoaChange={setShowDefaultPhiHoa} school={school} birthStem={activeChart.birthCanChi.year.stem}
+          annualStem={activeChart.forecastCanChi.stem} monthStem={isLeapMonth ? null : getMonthCanChi(activeChart.forecastCanChi.stem, selectedLunarMonth).stem}
+          periodToggles={[
+            { key: 'ln', label: `Phi Hóa Lưu niên · Can ${activeChart.forecastCanChi.stem} (${activeChart.forecastYear})`, checked: Boolean(layers.showAnnualPhiHoa),
+              hint: 'Đánh dấu A/B/C/D kèm LN (viền gạch) tại sao được hóa theo Can năm xem', onChange: (checked) => setLayers((prev) => ({ ...prev, showAnnualPhiHoa: checked })) },
+            { key: 'nh', label: `Phi Hóa Nguyệt hạn · Can ${getMonthCanChi(activeChart.forecastCanChi.stem, selectedLunarMonth).stem} (tháng ${selectedLunarMonth})`, checked: Boolean(layers.showMonthlyPhiHoa), disabled: isLeapMonth,
+              hint: isLeapMonth ? 'Chưa có quy tắc Can tháng nhuận' : 'Đánh dấu A/B/C/D kèm NH (viền chấm) tại sao được hóa theo Can tháng', onChange: (checked) => setLayers((prev) => ({ ...prev, showMonthlyPhiHoa: checked })) },
+          ]}
+          selectedPalaceStems={selectedPhiPalaceIndices.map((index) => ({ name: activeChart.palaces[index].name, stem: activeChart.palaces[index].stem }))} />}
 
         {/* One selected palace gets four focused Hóa views; multiple selections use the cycle graph. */}
         {school === 'kham_thien' && selectedPhiPalaceIndices.length === 1 && <SinglePalaceQiTabs palaceIndex={selectedPhiPalaceIndices[0]} transformations={natalFlows} visibility={phiHoaVisibility} />}
