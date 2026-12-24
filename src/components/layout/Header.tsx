@@ -12,6 +12,7 @@ import {
   Layers,
   Calendar,
   Grid,
+  Hash,
 } from 'lucide-react';
 
 export const Header: React.FC = () => {
@@ -24,6 +25,7 @@ export const Header: React.FC = () => {
     { route: '/thien-co', label: 'AI Thiên Cơ', icon: <Sparkles size={15} /> },
     { route: '/tu-hoa', label: 'Tứ Hóa', icon: <Layers size={15} /> },
     { route: '/kinh-dich', label: 'Kinh Dịch', icon: <Compass size={15} /> },
+    { route: '/gieo-que', label: 'Gieo Quẻ Mai Hoa', icon: <Hash size={15} /> },
     { route: '/van-han', label: 'Vận Trình', icon: <Calendar size={15} /> },
     { route: '/thu-cac', label: 'Thư Các', icon: <BookOpen size={15} /> },
   ];
