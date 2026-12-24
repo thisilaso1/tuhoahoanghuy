@@ -3,6 +3,7 @@ import { KhamThienLimitLookup } from '../chart/KhamThienLimitLookup';
 import { PalaceScoreBoard } from '../chart/PalaceScoreBoard';
 import { BinhHoanhPanel } from '../chart/BinhHoanhPanel';
 import { ChartPredictionsPanel } from '../chart/ChartPredictionsPanel';
+import { KhiHoaNhatHanPanel } from '../chart/KhiHoaNhatHanPanel';
 import { calculateAnnualLimitState, getLeapLunarMonth, type MonthlyLimitMethod } from '../../domain/annualLimits';
 import React, { useState, useRef } from 'react';
 import { useApp } from '../../context/AppContext';
@@ -328,6 +329,8 @@ export const MenhBanView: React.FC = () => {
         }} />}
       {khamThienLimits && <PalaceScoreBoard key={activeChart.id} chart={activeChart} />}
       {khamThienLimits && <BinhHoanhPanel key={'bh-' + activeChart.id} chart={activeChart} lunarYear={activeChart.forecastYear}
+        lunarMonth={selectedLunarMonth} isLeap={isLeapMonth} monthlyMethod={monthlyMethod} />}
+      {khamThienLimits && <KhiHoaNhatHanPanel key={'kh-' + activeChart.id} chart={activeChart} lunarYear={activeChart.forecastYear}
         lunarMonth={selectedLunarMonth} isLeap={isLeapMonth} monthlyMethod={monthlyMethod} />}
 
       {/* Give the birth chart the full row; palace details follow below it. */}
