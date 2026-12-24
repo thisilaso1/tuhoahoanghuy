@@ -89,7 +89,7 @@ export function KhiHoaNhatHanPanel({ chart, lunarYear, lunarMonth, isLeap, month
       <h2 id="khi-hoa-title" className="font-semibold">Khí hóa Nhật hạn · tháng {lunarMonth}/{lunarYear} âm ({month.days.length} ngày)</h2>
       <span className="text-xs opacity-70">Hà Đồ tham chiếu: {LETTERS.map((l) => `${l}=${HA_DO_NUMBERS[l]}`).join(' · ')} (không phải điểm mặc định)</span>
     </div>
-    <p className="text-xs opacity-75">Khí(cung, ngày) = Sinh niên + Lưu niên nhập (can năm) + Nguyệt hạn nhập (can cung Nguyệt hạn phi đi). Phi hóa chỉ ghi vào cung nhận; phi xuất chỉ để truy vết, không cộng/trừ.
+    <p className="text-xs opacity-75">Khí(cung, ngày) = Sinh niên + Lưu niên nhập (can cung Lưu niên Mệnh phi đi) + Nguyệt hạn nhập (can cung Nguyệt hạn phi đi). Phi hóa chỉ ghi vào cung nhận; phi xuất chỉ để truy vết, không cộng/trừ.
       Tự Hóa hiển thị riêng (viền nét đứt), chưa định lượng. Dự án chưa có lớp phi hóa Nhật hạn riêng nên không thêm cột. Bình Hoành: so tổ hợp A/B/C/D của cung Nhật hạn với các cung có đường Phi Hóa nối với nó — không so bằng điểm.</p>
 
     <div className="flex flex-wrap items-end gap-2">

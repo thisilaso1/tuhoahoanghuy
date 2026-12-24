@@ -107,8 +107,8 @@ describe('Khí hóa Nhật hạn — tích hợp lá số', () => {
     const qi = calculateMonthQi(chart, 2026, 11);
     expect(new Set(qi.events.map((e) => e.layer))).toEqual(new Set(['SINH_NIEN', 'LUU_NIEN', 'NGUYET_HAN', 'NATAL']));
     const total = qi.palaces.reduce((sum, p) => sum + p.terms.length, 0);
-    const monthFlights = qi.events.filter((e) => e.layer === 'NGUYET_HAN').length;
-    expect(total).toBe(4 + 4 + monthFlights); // Sinh niên + Lưu niên + Nguyệt hạn, mỗi bản ghi đúng một lần
+    const flights = qi.events.filter((e) => e.kind === 'FLIGHT').length;
+    expect(total).toBe(4 + flights); // Sinh niên + Lưu niên + Nguyệt hạn, mỗi bản ghi đúng một lần
     expect(qi.palaces.every((p) => p.terms.every((t) => t.layer !== 'NATAL'))).toBe(true);
     for (const day of qi.days) {
       expect(day.palace.palaceIndex).toBe(day.row.branchIndex);
@@ -129,6 +129,16 @@ describe('Khí hóa Nhật hạn — tích hợp lá số', () => {
     expect(flights.every((e) => e.sourcePalaceIndex === monthPalace && e.targetPalaceIndex !== monthPalace)).toBe(true);
     const taiBach = chart.palaces.find((p) => p.name === 'Tài Bạch')!.index;
     expect(qi.palaces[taiBach].terms.some((t) => t.layer === 'NGUYET_HAN' && t.type === 'Lộc' && t.star === 'Liêm Trinh')).toBe(true);
+  });
+
+  it('Lưu niên nhập = can của cung Lưu niên Mệnh phi Hóa (không dùng can năm); hóa vào chính nó không thành phi nhập', () => {
+    const qi = calculateMonthQi(chart, 2026, 11);
+    const yearPalace = chart.palaces.find((p) => p.branch === 'Ngọ')!.index; // năm Bính Ngọ 2026
+    const flights = qi.events.filter((e) => e.layer === 'LUU_NIEN');
+    const expected = calculateAllFlyingTransformations(chart, 'kham_thien')
+      .filter((e) => e.sourcePalaceIndex === yearPalace && e.targetPalaceIndex !== yearPalace);
+    expect(flights.map((e) => [e.type, e.star, e.targetPalaceIndex])).toEqual(expected.map((e) => [e.type, e.star, e.targetPalaceIndex]));
+    expect(flights.every((e) => e.sourcePalaceIndex === yearPalace)).toBe(true);
   });
 
   it('regression: bộ nhận diện Bình hoành A·B·C·D và Phi Hóa hiện có không đổi', () => {

@@ -1,7 +1,7 @@
 import { calculateDailyLimits, type DailyLimitRow } from './dailyLimits';
 import { calculateAnnualLimitState, type MonthlyLimitMethod } from './annualLimits';
 import { getYearCanChi } from './lunarCalendar';
-import { calculateAllFlyingTransformations, getAnnualTransformations, getBirthYearTransformations } from './tuHoaEngine';
+import { calculateAllFlyingTransformations, getBirthYearTransformations } from './tuHoaEngine';
 import type { NatalChart, TransformationType } from './types';
 
 // Khí hóa Nhật hạn (đặc tả YEU_CAU_TINH_KHI_HOA_NHAT_HAN_KHAM_THIEN).
@@ -11,10 +11,10 @@ import type { NatalChart, TransformationType } from './types';
 // - Tự Hóa hiển thị riêng, trạng thái "Chưa định lượng" (dự án chưa có quy tắc cộng/trừ đã kiểm chứng), không vào công thức.
 // - Không sinh đường phi ngược hay bổ khuyết; không có lớp phi hóa Nhật hạn riêng (engine chưa định nghĩa).
 // - Dấu "+" là kết hợp các bản ghi hóa tượng; hai bản ghi độc lập cùng chữ được giữ cả hai; cùng ID chỉ tính một lần.
-// Lưu niên: Tứ Hóa theo can năm xem như engine hiện tại (getAnnualTransformations); cung phát ghi là cung Lưu niên Mệnh để vẽ hướng.
+// Lưu niên: can của cung Lưu niên Mệnh (địa chi năm xem) phi Hóa sang các cung — theo quyết định của người dùng.
 // Nguyệt hạn: can của cung Nguyệt hạn (cung khởi Nhật hạn mùng 1) phi Hóa sang các cung — theo quyết định của người dùng.
 
-export const KHI_HOA_RULE_VERSION = 'KHI_HOA_NHAT_HAN_KHAM_THIEN_V2';
+export const KHI_HOA_RULE_VERSION = 'KHI_HOA_NHAT_HAN_KHAM_THIEN_V3';
 export type Letter = 'A' | 'B' | 'C' | 'D';
 export const LETTERS: Letter[] = ['A', 'B', 'C', 'D'];
 export const LETTER_OF: Record<TransformationType, Letter> = { Lộc: 'A', Quyền: 'B', Khoa: 'C', Kỵ: 'D' };
@@ -129,14 +129,16 @@ export function monthQiEvents(chart: NatalChart, lunarYear: number, lunarMonth: 
       sourcePalaceIndex: null, targetPalaceIndex: t.palaceIndex, validity: 'gốc',
       reason: `Sinh niên ${t.type} (${t.star}) tọa ${name(t.palaceIndex)}` });
   }
-  for (const t of getAnnualTransformations(chart, lunarYear, 'kham_thien')) {
-    events.push({ id: `LN:${lunarYear}:${t.type}:${t.star}`, letter: LETTER_OF[t.type], type: t.type, star: t.star, kind: 'FLIGHT', layer: 'LUU_NIEN',
-      sourcePalaceIndex: yearPalace, targetPalaceIndex: t.palaceIndex, validity: `năm ${lunarYear}`,
-      reason: `Lưu niên can ${yearCanChi.stem} hóa ${t.type} (${t.star}) nhập ${name(t.palaceIndex)}` });
+  const edges = calculateAllFlyingTransformations(chart, 'kham_thien');
+  // Lưu niên: can của cung Lưu niên Mệnh (cung mang địa chi năm xem) phi Hóa sang cung nhận (đã chốt với người dùng; không dùng can năm).
+  // Đường hóa vào chính cung đó là Tự Hóa ly tâm — hiển thị riêng, không ghi thêm như phi nhập.
+  for (const e of edges.filter((x) => x.sourcePalaceIndex === yearPalace && x.targetPalaceIndex !== yearPalace)) {
+    events.push({ id: `LN:${lunarYear}:${e.type}:${e.star}`, letter: LETTER_OF[e.type], type: e.type, star: e.star, kind: 'FLIGHT', layer: 'LUU_NIEN',
+      sourcePalaceIndex: yearPalace, targetPalaceIndex: e.targetPalaceIndex, validity: `năm ${lunarYear}`,
+      reason: `Lưu niên: cung ${e.sourcePalaceName} (Lưu Mệnh ${yearCanChi.branch}) can ${e.sourceStem} phi ${e.type} (${e.star}) nhập ${e.targetPalaceName}` });
   }
   // Nguyệt hạn: can của chính cung Nguyệt hạn phi Hóa sang cung nhận (đã chốt với người dùng; không dùng can tháng).
   // Đường can cung Nguyệt hạn hóa vào chính nó là Tự Hóa ly tâm — đã hiển thị riêng, không ghi thêm như phi nhập.
-  const edges = calculateAllFlyingTransformations(chart, 'kham_thien');
   for (const e of edges.filter((x) => x.sourcePalaceIndex === monthPalace && x.targetPalaceIndex !== monthPalace)) {
     events.push({ id: `NH:${lunarYear}-${lunarMonth}:${e.type}:${e.star}`, letter: LETTER_OF[e.type], type: e.type, star: e.star, kind: 'FLIGHT', layer: 'NGUYET_HAN',
       sourcePalaceIndex: monthPalace, targetPalaceIndex: e.targetPalaceIndex, validity: `tháng ${lunarMonth}/${lunarYear}`,
