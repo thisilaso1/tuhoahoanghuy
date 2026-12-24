@@ -5,6 +5,7 @@ import {
 import { calculateDailyLimits } from './dailyLimits';
 import { generateNatalChart } from './tuViEngine';
 import { findTuHoaBalances } from './binhHoanh';
+import { calculateAllFlyingTransformations } from './tuHoaEngine';
 
 const TYPE = { A: 'Lộc', B: 'Quyền', C: 'Khoa', D: 'Kỵ' } as const;
 let seq = 0;
@@ -106,12 +107,28 @@ describe('Khí hóa Nhật hạn — tích hợp lá số', () => {
     const qi = calculateMonthQi(chart, 2026, 11);
     expect(new Set(qi.events.map((e) => e.layer))).toEqual(new Set(['SINH_NIEN', 'LUU_NIEN', 'NGUYET_HAN', 'NATAL']));
     const total = qi.palaces.reduce((sum, p) => sum + p.terms.length, 0);
-    expect(total).toBe(12); // 4 Sinh niên + 4 Lưu niên + 4 Nguyệt hạn, mỗi bản ghi đúng một lần
+    const monthFlights = qi.events.filter((e) => e.layer === 'NGUYET_HAN').length;
+    expect(total).toBe(4 + 4 + monthFlights); // Sinh niên + Lưu niên + Nguyệt hạn, mỗi bản ghi đúng một lần
     expect(qi.palaces.every((p) => p.terms.every((t) => t.layer !== 'NATAL'))).toBe(true);
     for (const day of qi.days) {
       expect(day.palace.palaceIndex).toBe(day.row.branchIndex);
       for (const pair of day.pairs) expect(pair.comparison.identical).toBe(compareSides(pair.left.terms, pair.right.terms).identical);
     }
+  });
+
+  it('Nguyệt hạn nhập = can của cung Nguyệt hạn phi Hóa (không dùng can tháng); hóa vào chính nó là Tự Hóa, không phi nhập', () => {
+    // 25/09/2000 nam, tháng 11/2026: Nguyệt hạn tại Quan Lộc can Giáp → Lộc Liêm Trinh nhập Tài Bạch.
+    const qi = calculateMonthQi(chart, 2026, 11);
+    const monthPalace = qi.monthStartBranchIndex;
+    const palace = chart.palaces.find((p) => p.index === monthPalace)!;
+    expect(palace.name).toBe('Quan Lộc');
+    const flights = qi.events.filter((e) => e.layer === 'NGUYET_HAN');
+    const expected = calculateAllFlyingTransformations(chart, 'kham_thien')
+      .filter((e) => e.sourcePalaceIndex === monthPalace && e.targetPalaceIndex !== monthPalace);
+    expect(flights.map((e) => [e.type, e.star, e.targetPalaceIndex])).toEqual(expected.map((e) => [e.type, e.star, e.targetPalaceIndex]));
+    expect(flights.every((e) => e.sourcePalaceIndex === monthPalace && e.targetPalaceIndex !== monthPalace)).toBe(true);
+    const taiBach = chart.palaces.find((p) => p.name === 'Tài Bạch')!.index;
+    expect(qi.palaces[taiBach].terms.some((t) => t.layer === 'NGUYET_HAN' && t.type === 'Lộc' && t.star === 'Liêm Trinh')).toBe(true);
   });
 
   it('regression: bộ nhận diện Bình hoành A·B·C·D và Phi Hóa hiện có không đổi', () => {
