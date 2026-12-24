@@ -2,6 +2,7 @@ import { LimitNumberInput } from '../chart/LimitNumberInput';
 import { KhamThienLimitLookup } from '../chart/KhamThienLimitLookup';
 import { PalaceScoreBoard } from '../chart/PalaceScoreBoard';
 import { BinhHoanhPanel } from '../chart/BinhHoanhPanel';
+import { ChartPredictionsPanel } from '../chart/ChartPredictionsPanel';
 import { calculateAnnualLimitState, getLeapLunarMonth, type MonthlyLimitMethod } from '../../domain/annualLimits';
 import React, { useState, useRef } from 'react';
 import { useApp } from '../../context/AppContext';
@@ -385,6 +386,8 @@ export const MenhBanView: React.FC = () => {
         {school === 'kham_thien' && selectedPhiPalaceIndices.length > 1 && <SelectedPalacesQiTabs transformations={natalFlows} palaceNames={activeChart.palaces.map((palace) => palace.name)} selectedPalaceIndices={selectedPhiPalaceIndices} visibility={phiHoaVisibility} />}
         {school === 'kham_thien' && <QiFlowGraph transformations={natalFlows} palaceNames={activeChart.palaces.map((palace) => palace.name)} palaces={activeChart.palaces} selectedPalaceIndices={selectedPhiPalaceIndices} visibility={phiHoaVisibility} onTogglePalace={togglePhiPalace} />}
       </div>
+
+      <div className="mt-4"><ChartPredictionsPanel key={'lp-' + activeChart.id} chart={activeChart} school={school} /></div>
 
       {/* Bottom Quick Contextual Prompt Bar */}
       <div className="mt-6 rounded-2xl border border-amber-900/30 bg-slate-900/80 p-4 backdrop-blur-md">

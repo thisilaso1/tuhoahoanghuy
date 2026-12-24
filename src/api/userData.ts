@@ -197,3 +197,31 @@ export const createBalanceTrace = (chartId: string, input: BalanceTraceInput) =>
 export const updateBalanceTrace = (id: string, input: Partial<Pick<BalanceTrace, 'eventImage' | 'actualEvent' | 'note' | 'match'>>) =>
   call<BalanceTrace>('/api/auth/balance-traces/' + id, { method: 'PATCH', body: JSON.stringify(input) });
 export const deleteBalanceTrace = (id: string) => call<{ deleted: string }>('/api/auth/balance-traces/' + id, { method: 'DELETE' });
+
+// Luận đoán của lá số: the user's own written predictions, compared later with the actual event.
+export type PredictionScope = 'tong_quat' | 'dai_han' | 'luu_nien' | 'nguyet_han' | 'nhat_han';
+export const PREDICTION_SCOPE_LABELS: Record<PredictionScope, string> = {
+  tong_quat: 'Tổng quát', dai_han: 'Đại hạn', luu_nien: 'Lưu niên', nguyet_han: 'Nguyệt hạn', nhat_han: 'Nhật hạn',
+};
+export interface ChartPredictionInput {
+  title: string;
+  topic: string;
+  scope: PredictionScope;
+  palaceIndex: number | null;
+  palaceName: string;
+  targetYear: number | null;
+  targetMonth: number | null;
+  targetDate: string | null;
+  content: string;
+  note: string;
+}
+export interface ChartPrediction extends ChartPredictionInput {
+  id: string; chartId: string; chartName: string; actualEvent: string; match: MatchStatus; createdAt: string; updatedAt: string;
+}
+export const listChartPredictions = (chartId?: string) =>
+  call<{ items: ChartPrediction[] }>('/api/auth/chart-predictions' + (chartId ? '?chartId=' + encodeURIComponent(chartId) : '')).then((r) => r.items);
+export const createChartPrediction = (chartId: string, input: ChartPredictionInput) =>
+  call<ChartPrediction>('/api/auth/chart-predictions', { method: 'POST', body: JSON.stringify({ chartId, ...input }) });
+export const updateChartPrediction = (id: string, input: Partial<ChartPredictionInput & Pick<ChartPrediction, 'actualEvent' | 'match'>>) =>
+  call<ChartPrediction>('/api/auth/chart-predictions/' + id, { method: 'PATCH', body: JSON.stringify(input) });
+export const deleteChartPrediction = (id: string) => call<{ deleted: string }>('/api/auth/chart-predictions/' + id, { method: 'DELETE' });
