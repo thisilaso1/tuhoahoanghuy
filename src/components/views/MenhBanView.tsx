@@ -14,7 +14,7 @@ import { PalaceInspector } from '../chart/PalaceInspector';
 import { DEFAULT_PHI_HOA_VISIBILITY, NamPhaiLayoutMode, NamPhaiRelationOptions, PhiHoaFilterPanel, PhiHoaVisibility } from '../chart/PhiHoaFilterPanel';
 import { getFontEmbedCSS, toPng } from 'html-to-image';
 import { calculateAllFlyingTransformations, TuHoaSchool } from '../../domain/tuHoaEngine';
-import { solarToLunar } from '../../domain/lunarCalendar';
+import { getMonthCanChi, solarToLunar } from '../../domain/lunarCalendar';
 import { AgeMatchMode, PalaceAgeOptions } from '../../domain/palaceAge';
 import {
   Download,
@@ -257,6 +257,23 @@ export const MenhBanView: React.FC = () => {
           >
             {layers.showAnnual ? <Eye size={13} /> : <EyeOff size={13} />} Sao Lưu · Tiểu Hạn
           </button>
+          {school === 'kham_thien' && <button
+            onClick={() => toggleLayer('showAnnualPhiHoa')}
+            aria-pressed={Boolean(layers.showAnnualPhiHoa)}
+            title={`Đánh dấu Tứ Hóa theo Can năm xem ${activeChart.forecastCanChi.stem} ${activeChart.forecastCanChi.branch} (A Lộc · B Quyền · C Khoa · D Kỵ, viền gạch)`}
+            className={`flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium border transition ${layers.showAnnualPhiHoa ? 'border-amber-400/60 bg-amber-950/40 text-amber-200' : 'border-slate-800 bg-slate-900 text-stone-500'}`}
+          >
+            {layers.showAnnualPhiHoa ? <Eye size={13} /> : <EyeOff size={13} />} Phi Hóa Lưu niên · {activeChart.forecastCanChi.stem}
+          </button>}
+          {school === 'kham_thien' && <button
+            onClick={() => toggleLayer('showMonthlyPhiHoa')}
+            aria-pressed={Boolean(layers.showMonthlyPhiHoa)}
+            disabled={isLeapMonth}
+            title={isLeapMonth ? 'Chưa có quy tắc Can tháng nhuận' : `Đánh dấu Tứ Hóa theo Can tháng ${selectedLunarMonth} (viền chấm)`}
+            className={`flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium border transition disabled:opacity-40 ${layers.showMonthlyPhiHoa ? 'border-fuchsia-400/60 bg-fuchsia-950/40 text-fuchsia-200' : 'border-slate-800 bg-slate-900 text-stone-500'}`}
+          >
+            {layers.showMonthlyPhiHoa ? <Eye size={13} /> : <EyeOff size={13} />} Phi Hóa Nguyệt hạn · {getMonthCanChi(activeChart.forecastCanChi.stem, selectedLunarMonth).stem} (tháng {selectedLunarMonth})
+          </button>}
 
 
           {/* Export PNG */}

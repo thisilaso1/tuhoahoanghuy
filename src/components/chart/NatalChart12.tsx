@@ -2,7 +2,8 @@ import type { AnnualLimitState } from '../../domain/annualLimits';
 import React, { useRef, useState } from 'react';
 import { BRANCHES, NatalChart, STEMS } from '../../domain/types';
 import { PalaceCell } from './PalaceCell';
-import { calculateAllFlyingTransformations, FlyingTransformation, getAnnualTransformations, getBirthYearTransformations, TuHoaSchool } from '../../domain/tuHoaEngine';
+import { calculateAllFlyingTransformations, FlyingTransformation, getAnnualTransformations, getBirthYearTransformations, getTransformationsForStem, TuHoaSchool } from '../../domain/tuHoaEngine';
+import { getMonthCanChi } from '../../domain/lunarCalendar';
 import { calculateAnnualStars } from '../../domain/annualStars';
 import { getPalaceAgeMappings, PalaceAgeOptions } from '../../domain/palaceAge';
 import { ELEMENT_IDS, ELEMENT_LABEL } from '../../domain/starElements';
@@ -13,7 +14,13 @@ import { findNamPhaiLaiNhanPalace, getNamPhaiPalaceRelations } from '../../domai
 export interface ChartLayerVisibility {
   showBirthYear: boolean;
   showAnnual: boolean;
+  /** Khâm Thiên: mark the Tứ Hóa of the viewing year's stem (Phi Hóa Lưu niên). */
+  showAnnualPhiHoa?: boolean;
+  /** Khâm Thiên: mark the Tứ Hóa of the selected lunar month's stem (Phi Hóa Nguyệt hạn). */
+  showMonthlyPhiHoa?: boolean;
 }
+
+export interface PeriodHua { type: 'Lộc' | 'Quyền' | 'Khoa' | 'Kỵ'; star: string; layer: 'LN' | 'NH'; stem: string }
 export type ChartTheme = 'paper' | 'parchment' | 'night';
 
 interface NatalChart12Props {
@@ -118,6 +125,19 @@ export const NatalChart12: React.FC<NatalChart12Props> = ({
   const annualTransformations = school === 'nam_phai' && layers.showAnnual
     ? getAnnualTransformations(chart, chart.forecastYear, school)
     : [];
+  // Phi Hóa Lưu niên (Can năm xem) and Nguyệt hạn (Can tháng đang chọn), from the existing Tứ Hóa tables.
+  const periodHuas: Array<PeriodHua & { palaceIndex: number }> = [];
+  if (school === 'kham_thien' && layers.showAnnualPhiHoa) {
+    for (const item of getAnnualTransformations(chart, chart.forecastYear, 'kham_thien')) {
+      periodHuas.push({ type: item.type, star: item.star, layer: 'LN', stem: chart.forecastCanChi.stem, palaceIndex: item.palaceIndex });
+    }
+  }
+  if (school === 'kham_thien' && layers.showMonthlyPhiHoa && !isLeapLimitMonth) {
+    const monthStem = getMonthCanChi(chart.forecastCanChi.stem, selectedLunarMonth).stem;
+    for (const item of getTransformationsForStem(chart, monthStem, 'kham_thien')) {
+      periodHuas.push({ type: item.type, star: item.star, layer: 'NH', stem: monthStem, palaceIndex: item.palaceIndex });
+    }
+  }
   const palaceAgeMappings = getPalaceAgeMappings(chart.palaces, chart.lunarDate.year, palaceAgeOptions);
   const laiNhan = school === 'nam_phai' && namPhaiRelationOptions.laiNhan ? findNamPhaiLaiNhanPalace(chart) : null;
   const isYangYear = STEMS.indexOf(chart.birthCanChi.year.stem) % 2 === 0;
@@ -178,6 +198,7 @@ export const NatalChart12: React.FC<NatalChart12Props> = ({
               birthYearTransformations={birthYearTransformations.filter((item) => item.palaceIndex === palace.index)}
               annualStars={annualStars.filter((item) => item.branchIndex === palace.index)}
               annualHuas={annualTransformations.filter((item) => item.palaceIndex === palace.index)}
+              periodHuas={periodHuas.filter((item) => item.palaceIndex === palace.index)}
               palaceAgeMapping={palaceAgeMappings.find((item) => item.palaceId === `palace-${palace.index}`) ?? null}
               school={school}
               gridRow={row}

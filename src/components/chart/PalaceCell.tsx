@@ -30,6 +30,7 @@ interface PalaceCellProps {
   birthYearTransformations: BirthYearTransformation[];
   annualStars: AnnualStar[];
   annualHuas: Array<{ type: TransformationType; star: string }>;
+  periodHuas?: Array<{ type: TransformationType; star: string; layer: 'LN' | 'NH'; stem: string }>;
   palaceAgeMapping: PalaceAgeMapping | null;
   school: TuHoaSchool;
   onHoverPalace?: (index: number | null) => void;
@@ -71,6 +72,7 @@ export const PalaceCell: React.FC<PalaceCellProps> = ({
   birthYearTransformations,
   annualStars,
   annualHuas,
+  periodHuas = [],
   palaceAgeMapping,
   school,
   onHoverPalace,
@@ -176,6 +178,21 @@ export const PalaceCell: React.FC<PalaceCellProps> = ({
                     title={`Sinh Niên Hóa ${item.type}: ${item.star} · Can ${item.yearStem}`}
                   >
                     {HUA_MARK[item.type]}
+                  </span>
+                ))}
+              </div>
+            )}
+            {periodHuas.length > 0 && (
+              <div className="palace-birth-hua-row" aria-label="Phi Hóa Lưu niên và Nguyệt hạn">
+                {periodHuas.map((item) => (
+                  <span
+                    key={item.layer + item.type}
+                    className={`chart-period-hua chart-period-hua-${item.layer.toLowerCase()} hua-${
+                      item.type === 'Lộc' ? 'loc' : item.type === 'Quyền' ? 'quyen' : item.type === 'Khoa' ? 'khoa' : 'ky'
+                    }`}
+                    title={`Phi Hóa ${item.layer === 'LN' ? 'Lưu niên' : 'Nguyệt hạn'} · Can ${item.stem} hóa ${item.type}: ${item.star}`}
+                  >
+                    {HUA_MARK[item.type]}<sub>{item.layer}</sub>
                   </span>
                 ))}
               </div>

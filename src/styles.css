@@ -1630,3 +1630,13 @@ h1, h2, h3, h4, .font-serif {
 }
 
 @media print { .dao-si-donate { display: none; } }
+/* Phi Hóa Lưu niên (LN, dashed ring) and Nguyệt hạn (NH, dotted ring) markers beside the Sinh Niên badges. */
+.chart-theme .chart-period-hua { display: inline-flex; align-items: baseline; justify-content: center; min-width: 24px; height: 21px; padding: 0 3px; border-radius: 11px; font-size: 11px; font-weight: 900; line-height: 21px; background: transparent; }
+.chart-theme .chart-period-hua sub { font-size: 7px; font-weight: 700; margin-left: 1px; }
+.chart-theme .chart-period-hua-ln { border: 1.5px dashed currentColor; }
+.chart-theme .chart-period-hua-nh { border: 1.5px dotted currentColor; }
+.chart-theme .chart-period-hua.hua-loc { color: #138654; }
+.chart-theme .chart-period-hua.hua-quyen { color: #a96700; }
+.chart-theme .chart-period-hua.hua-khoa { color: #0759a5; }
+.chart-theme .chart-period-hua.hua-ky { color: #bf2448; }
+
