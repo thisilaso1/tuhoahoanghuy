@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { analyzeBinhHoanh, normalKey, normalizeTerms } from './binhHoanh';
+import { analyzeBinhHoanh, findTuHoaBalances, normalKey, normalizeTerms } from './binhHoanh';
 import { calculateAllFlyingTransformations } from './tuHoaEngine';
 import { collectLayeredTransformations } from './dailyLimits';
 import { generateNatalChart } from './tuViEngine';
@@ -77,6 +77,23 @@ describe('Quan hệ bình hoành', () => {
     expect(coarse.variables.every((v) => ['Lộc', 'Quyền', 'Khoa', 'Kỵ'].includes(v.nature))).toBe(true);
     const phiOnly = analyzeBinhHoanh(chart, 2026, 3, { layers: [] });
     expect(phiOnly.variables.every((v) => v.layer === 'PHI_HOA' || v.layer === 'TU_HOA')).toBe(true);
+  });
+
+  it('bình hoành theo Tứ Hóa A/B/C/D: Phụ Mẫu A + B + D = Tật Ách A + B + D nhờ Tật Ách phi Quyền sang Huynh Đệ', () => {
+    const name = (index: number) => chart.palaces.find((p) => p.index === index)!.name;
+    const balances = findTuHoaBalances(chart, 2026, 11);
+    const example = balances.find((b) => name(b.left) === 'Phụ Mẫu' && name(b.right) === 'Tật Ách')!;
+    expect(example).toBeDefined();
+    expect(example.text).toBe('A + B + D');
+    expect(example.rightTerms.map((t) => t.letter).join(' + ')).toBe('A + B + D');
+    expect(example.completed).toBe(true);
+    expect(example.leftTerms.map((t) => [t.origin, t.type, t.star])).toEqual([
+      ['SINH_HOA', 'Lộc', 'Thái Dương'], ['TU_HOA', 'Quyền', 'Thái Dương'], ['TU_HOA', 'Kỵ', 'Văn Xương']]);
+    expect(example.rightTerms.map((t) => [t.origin, t.type, t.star, t.toPalaceIndex === null ? null : name(t.toPalaceIndex)])).toEqual([
+      ['PHI_NHAP', 'Lộc', 'Cự Môn', 'Tật Ách'], ['PHI_XUAT', 'Quyền', 'Thiên Đồng', 'Huynh Đệ'], ['TU_HOA', 'Kỵ', 'Cự Môn', 'Tật Ách']]);
+    for (const balance of balances) {
+      expect(balance.leftTerms.map((t) => t.letter).join(' + ')).toBe(balance.rightTerms.map((t) => t.letter).join(' + '));
+    }
   });
 });
 

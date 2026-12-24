@@ -205,3 +205,118 @@ function matchEquivalent(left: Term[], right: Term[], variables: BinhHoanhVariab
   }
   return pairs;
 }
+
+// ─── Bình hoành theo Tứ Hóa A / B / C / D ─────────────────────────────────────────────────────────────
+// A = Hóa Lộc, B = Hóa Quyền, C = Hóa Khoa, D = Hóa Kỵ (như chú thích trên lá số).
+// Phần nội tại của một cung: Sinh Hóa (và các lớp Đại hạn / Lưu niên / Nguyệt hạn nếu bật) rơi vào cung
+// cùng Tự Hóa ly tâm của cung. Với hai cung X, Y có Phi Hóa nối nhau, vế của Y gồm phần nội tại của Y và các
+// Hóa X phi nhập Y (và ngược lại). Vế nào thiếu một Hóa thì dùng Phi Hóa xuất cùng loại của chính can cung
+// đó sang cung khác để bổ khuyết; khi hai vế bằng nhau ta có bình hoành, ví dụ
+// Phụ Mẫu: A + B + D = Tật Ách: A + B + D (B do Tật Ách can Đinh phi Quyền Thiên Đồng sang Huynh Đệ).
+
+export const HOA_LETTERS: Record<TransformationType, string> = { Lộc: 'A', Quyền: 'B', Khoa: 'C', Kỵ: 'D' };
+const LETTER_ORDER: TransformationType[] = ['Lộc', 'Quyền', 'Khoa', 'Kỵ'];
+
+export type HoaOrigin = 'SINH_HOA' | 'DAI_HAN' | 'LUU_NIEN' | 'NGUYET_HAN' | 'TU_HOA' | 'PHI_NHAP' | 'PHI_XUAT';
+export const HOA_ORIGIN_LABELS: Record<HoaOrigin, string> = {
+  SINH_HOA: 'Sinh Hóa', DAI_HAN: 'Hóa Đại hạn', LUU_NIEN: 'Hóa Lưu niên', NGUYET_HAN: 'Hóa Nguyệt hạn',
+  TU_HOA: 'Tự Hóa', PHI_NHAP: 'Phi Hóa nhập', PHI_XUAT: 'Phi Hóa xuất (bổ khuyết)',
+};
+
+export interface HoaTerm {
+  letter: string;
+  type: TransformationType;
+  star: string;
+  origin: HoaOrigin;
+  fromPalaceIndex: number | null;
+  toPalaceIndex: number | null;
+  description: string;
+}
+
+export interface TuHoaBalance {
+  left: number;
+  right: number;
+  leftTerms: HoaTerm[];
+  rightTerms: HoaTerm[];
+  text: string; // "A + B + D"
+  completed: boolean; // có dùng Phi Hóa xuất để bổ khuyết
+}
+
+const LAYER_ORIGIN: Record<TransformationLayer, HoaOrigin> = {
+  NGUYEN_CUC: 'SINH_HOA', DAI_HAN: 'DAI_HAN', LUU_NIEN: 'LUU_NIEN', NGUYET_HAN: 'NGUYET_HAN',
+};
+
+const termsText = (terms: HoaTerm[]) => terms.map((t) => t.letter).join(' + ') || '0';
+const sortTerms = (terms: HoaTerm[]) => terms.slice().sort((a, b) => LETTER_ORDER.indexOf(a.type) - LETTER_ORDER.indexOf(b.type));
+const letterCounts = (terms: HoaTerm[]) => {
+  const counts = { Lộc: 0, Quyền: 0, Khoa: 0, Kỵ: 0 } as Record<TransformationType, number>;
+  for (const term of terms) counts[term.type] += 1;
+  return counts;
+};
+
+/** Finds bình hoành between palaces with Tứ Hóa letters A/B/C/D, completing a side with its own Phi Hóa xuất. */
+export function findTuHoaBalances(
+  chart: NatalChart, lunarYear: number, lunarMonth: number,
+  options: { layers?: TransformationLayer[]; includeMonth?: boolean } = {},
+): TuHoaBalance[] {
+  const { layers: chosen = ['NGUYEN_CUC'], includeMonth = true } = options;
+  const name = (index: number) => chart.palaces.find((p) => p.index === index)?.name ?? String(index);
+  const intrinsic = new Map<number, HoaTerm[]>(chart.palaces.map((p) => [p.index, []]));
+  const { layers } = collectLayeredTransformations(chart, lunarYear, lunarMonth);
+  for (const item of layers) {
+    if (!chosen.includes(item.layer) || (item.layer === 'NGUYET_HAN' && !includeMonth)) continue;
+    intrinsic.get(item.palaceIndex)!.push({ letter: HOA_LETTERS[item.type], type: item.type, star: item.star,
+      origin: LAYER_ORIGIN[item.layer], fromPalaceIndex: null, toPalaceIndex: item.palaceIndex,
+      description: `${HOA_ORIGIN_LABELS[LAYER_ORIGIN[item.layer]]} ${item.type} (${item.star}) tại ${name(item.palaceIndex)}` });
+  }
+  const edges = calculateAllFlyingTransformations(chart, 'kham_thien');
+  for (const edge of edges.filter((e) => e.mode === 'ly_tam')) {
+    intrinsic.get(edge.sourcePalaceIndex)!.push({ letter: HOA_LETTERS[edge.type], type: edge.type, star: edge.star, origin: 'TU_HOA',
+      fromPalaceIndex: edge.sourcePalaceIndex, toPalaceIndex: edge.sourcePalaceIndex,
+      description: `Tự Hóa: can ${edge.sourceStem} cung ${edge.sourcePalaceName} tự hóa ${edge.type} (${edge.star})` });
+  }
+  const outgoing = (palace: number) => edges.filter((e) => e.sourcePalaceIndex === palace && e.mode !== 'ly_tam');
+  const received = (from: number, to: number): HoaTerm[] => outgoing(from).filter((e) => e.targetPalaceIndex === to).map((e) => ({
+    letter: HOA_LETTERS[e.type], type: e.type, star: e.star, origin: 'PHI_NHAP' as const, fromPalaceIndex: from, toPalaceIndex: to,
+    description: `Phi Hóa nhập: can ${e.sourceStem} cung ${e.sourcePalaceName} hóa ${e.type} (${e.star}) nhập ${e.targetPalaceName}` }));
+  // Fill the missing letters of one side with its own Phi Hóa xuất of that type (to a palace other than the partner).
+  const complete = (side: HoaTerm[], palace: number, partner: number, missing: Record<TransformationType, number>): HoaTerm[] | null => {
+    const added: HoaTerm[] = [];
+    for (const type of LETTER_ORDER) {
+      if (!missing[type]) continue;
+      if (missing[type] > 1) return null;
+      const edge = outgoing(palace).find((e) => e.type === type && e.targetPalaceIndex !== partner);
+      if (!edge) return null;
+      added.push({ letter: HOA_LETTERS[type], type, star: edge.star, origin: 'PHI_XUAT', fromPalaceIndex: palace, toPalaceIndex: edge.targetPalaceIndex,
+        description: `Phi Hóa xuất bổ khuyết: can ${edge.sourceStem} cung ${edge.sourcePalaceName} phi ${type} (${edge.star}) sang ${edge.targetPalaceName}` });
+    }
+    return [...side, ...added];
+  };
+
+  const results: TuHoaBalance[] = [];
+  const seen = new Set<string>();
+  for (const x of chart.palaces.map((p) => p.index)) {
+    for (const y of chart.palaces.map((p) => p.index)) {
+      if (x === y) continue;
+      const link = received(x, y);
+      if (!link.length) continue; // only palaces joined by a Phi Hóa from X into Y
+      const leftBase = [...intrinsic.get(x)!, ...received(y, x)];
+      const rightBase = [...intrinsic.get(y)!, ...link];
+      if (!leftBase.length) continue;
+      const [lc, rc] = [letterCounts(leftBase), letterCounts(rightBase)];
+      const missingLeft = Object.fromEntries(LETTER_ORDER.map((t) => [t, Math.max(0, rc[t] - lc[t])])) as Record<TransformationType, number>;
+      const missingRight = Object.fromEntries(LETTER_ORDER.map((t) => [t, Math.max(0, lc[t] - rc[t])])) as Record<TransformationType, number>;
+      const left = complete(leftBase, x, y, missingLeft);
+      const right = complete(rightBase, y, x, missingRight);
+      if (!left || !right) continue;
+      const leftTerms = sortTerms(left);
+      const rightTerms = sortTerms(right);
+      const key = [Math.min(x, y), Math.max(x, y), termsText(leftTerms)].join('|');
+      if (seen.has(key)) continue;
+      seen.add(key);
+      results.push({ left: x, right: y, leftTerms, rightTerms, text: termsText(leftTerms),
+        completed: [...left, ...right].some((t) => t.origin === 'PHI_XUAT') });
+    }
+  }
+  return results;
+}
