@@ -5,8 +5,9 @@ import {
   type BalanceTrace, type MatchStatus,
 } from '../../api/userData';
 import {
-  balanceTimeline, findNaturalBalances, HOA_LETTERS, incomingPhiHoa, tracePhiHoaChain, TRACE_END_LABELS, type TuHoaBalance,
+  balanceTimeline, findArtificialBalances, findNaturalBalances, HOA_LETTERS, monthLimitPalace, type ArtificialBalance, type HoaTerm, type TuHoaBalance,
 } from '../../domain/binhHoanh';
+import type { MonthlyLimitMethod } from '../../domain/annualLimits';
 import type { NatalChart, TransformationType } from '../../domain/types';
 
 // Traditional 4×4 ring: palace (branch) index -> [column, row].
@@ -98,43 +99,58 @@ const lunarOf = (iso: string, solarToLunar: (d: number, m: number, y: number) =>
   return { day: lunar.lDay, month: lunar.lMonth, year: lunar.lYear, isLeap: lunar.isLeap };
 };
 
-/** Bình hoành nhân tạo: người dùng xác lập trạng thái khí; với cung mất cân bằng, truy vết đường Phi Hóa và lưu đối chiếu. */
-export function ArtificialBalanceSection({ chart, reviewDate, setReviewDate, lunarText, modeSelect, solarToLunar }: {
+const LETTER_BG: Record<string, string> = { A: '#34c58a', B: '#e7b23c', C: '#3f7fd8', D: '#e2546c' };
+function Chips({ terms }: { terms: HoaTerm[] }) {
+  return <span className="inline-flex flex-wrap gap-1">{terms.map((t, i) => <span key={i} title={t.description}
+    className="inline-grid h-5 min-w-5 place-items-center rounded-full px-1 text-[11px] font-bold text-slate-950"
+    style={{ background: LETTER_BG[t.letter], boxShadow: t.origin === 'PHI_XUAT' ? '0 0 0 2px #fff' : undefined }}>{t.letter}</span>)}</span>;
+}
+
+/** Bình hoành nhân tạo trong tháng: cung Nguyệt hạn phi Hóa sang cung nhận khí; cung nhận khí phi khí đi tạo cân bằng. */
+export function ArtificialBalanceSection({ chart, reviewDate, setReviewDate, lunarText, modeSelect, solarToLunar, monthlyMethod = 'tieu_han' }: {
   chart: NatalChart; reviewDate: string; setReviewDate: (value: string) => void; lunarText: string; modeSelect: React.ReactNode;
   solarToLunar: (d: number, m: number, y: number) => { lDay: number; lMonth: number; lYear: number; isLeap: boolean };
+  monthlyMethod?: MonthlyLimitMethod;
 }) {
   const { authenticatedUser } = useApp();
   const name = (index: number) => chart.palaces.find((p) => p.index === index)?.name ?? '';
-  const [palace, setPalace] = useState(chart.menhPalaceIndex);
-  const [state, setState] = useState<'balanced' | 'unbalanced'>('unbalanced');
-  const [type, setType] = useState<TransformationType>('Kỵ');
+  const lunar = useMemo(() => { try { return lunarOf(reviewDate, solarToLunar); } catch { return null; } }, [reviewDate, solarToLunar]);
+  const computed = useMemo(() => {
+    if (!lunar || lunar.isLeap) return null;
+    try {
+      return { month: monthLimitPalace(chart, lunar.year, lunar.month, monthlyMethod), balances: findArtificialBalances(chart, lunar.year, lunar.month, monthlyMethod) };
+    } catch { return null; }
+  }, [chart, lunar, monthlyMethod]);
+  const [focus, setFocus] = useState(0);
   const [eventImage, setEventImage] = useState('');
   const [note, setNote] = useState('');
   const [history, setHistory] = useState<BalanceTrace[]>([]);
   const [message, setMessage] = useState('');
-  const trace = useMemo(() => tracePhiHoaChain(chart, palace, type), [chart, palace, type]);
-  const incoming = useMemo(() => incomingPhiHoa(chart, palace, type), [chart, palace, type]);
-  const visited = [palace, ...trace.steps.map((s) => s.to)];
+  useEffect(() => setFocus(0), [computed]);
+  const selected: ArtificialBalance | undefined = computed?.balances[focus];
+  const equation = (b: ArtificialBalance) => `${name(b.receiver)}: ${b.text} = ${name(b.partner)}: ${b.rightTerms.map((t) => t.letter).join(' + ')}`;
 
   const load = useCallback(async () => {
     if (!authenticatedUser) return;
-    try {
-      const saved = await findSavedChart(chart);
-      setHistory(saved ? await listBalanceTraces({ chartId: saved.id }) : []);
-    } catch { setHistory([]); }
+    try { const saved = await findSavedChart(chart); setHistory(saved ? await listBalanceTraces({ chartId: saved.id }) : []); }
+    catch { setHistory([]); }
   }, [authenticatedUser, chart]);
   useEffect(() => { void load(); }, [load]);
 
   const save = async () => {
+    if (!selected || !lunar) return;
     if (!authenticatedUser) { setMessage('Đăng nhập để lưu kết quả.'); return; }
+    const step = (t: HoaTerm) => ({ from: t.fromPalaceIndex!, to: t.toPalaceIndex!, type: t.type, star: t.star,
+      stem: chart.palaces.find((p) => p.index === t.fromPalaceIndex)!.stem, mode: 'flying' as const, description: t.description });
     try {
       const saved = await ensureSavedChart(chart, 'kham_thien');
       await createBalanceTrace(saved.id, {
-        palaceIndex: palace, palaceName: name(palace), state, hoaType: type,
-        steps: state === 'unbalanced' ? trace.steps : [], end: state === 'unbalanced' ? trace.end : null,
-        solarDate: reviewDate, lunarDate: lunarOf(reviewDate, solarToLunar), eventImage, note,
+        palaceIndex: selected.receiver, palaceName: name(selected.receiver), state: 'balanced', hoaType: selected.received[0].type,
+        steps: [...selected.received.map(step), ...selected.emitted.map(step)], end: null,
+        monthPalaceIndex: selected.monthPalace, equation: equation(selected),
+        solarDate: reviewDate, lunarDate: lunar, eventImage, note,
       });
-      setMessage('Đã lưu. Xem lại trong lịch ứng hạn để đối chiếu sự kiện thực tế.');
+      setMessage('Đã lưu. Điền sự kiện thực tế ở bảng bên dưới hoặc trong Lịch ứng hạn.');
       setEventImage(''); setNote('');
       await load();
     } catch (error) { setMessage(error instanceof Error ? error.message : 'Không lưu được.'); }
@@ -144,53 +160,60 @@ export function ArtificialBalanceSection({ chart, reviewDate, setReviewDate, lun
     catch (error) { setMessage(error instanceof Error ? error.message : 'Không cập nhật được.'); }
   };
   const remove = async (id: string) => {
-    if (!window.confirm('Xóa bản truy vết này?')) return;
+    if (!window.confirm('Xóa bản ghi này?')) return;
     try { await deleteBalanceTrace(id); setHistory((rows) => rows.filter((r) => r.id !== id)); }
     catch (error) { setMessage(error instanceof Error ? error.message : 'Không xóa được.'); }
   };
 
-  const arrows: Arrow[] = state === 'unbalanced'
-    ? [...trace.steps.map((s, i) => ({ from: s.from, to: s.to, color: TYPE_COLORS[type], label: `${i + 1}·${HOA_LETTERS[type]}` })),
-      ...incoming.map((s) => ({ from: s.from, to: s.to, color: '#94a3b8', dashed: true }))]
-    : [];
+  const arrows: Arrow[] = selected ? [
+    ...selected.received.map((t) => ({ from: t.fromPalaceIndex!, to: t.toPalaceIndex!, color: TYPE_COLORS[t.type], label: `1·${t.letter}` })),
+    ...selected.emitted.map((t) => ({ from: t.fromPalaceIndex!, to: t.toPalaceIndex!, color: TYPE_COLORS[t.type], label: `2·${t.letter}`, dashed: true })),
+  ] : [];
 
   return <section className="chart-workspace-toolbar mb-4 space-y-3 rounded-xl p-3 text-sm" aria-labelledby="binh-hoanh-nt">
-    <h2 id="binh-hoanh-nt" className="font-semibold">Bình hoành nhân tạo</h2>
+    <h2 id="binh-hoanh-nt" className="font-semibold">Bình hoành nhân tạo trong tháng</h2>
     <div className="flex flex-wrap items-end gap-3">{modeSelect}
       <label className="flex flex-col">Ngày xét hạn<input type="date" className={field} value={reviewDate} onChange={(e) => setReviewDate(e.target.value)} /></label>
       <span className="pb-1 opacity-70">{lunarText}</span>
-      <label className="flex flex-col">Cung<select className={field} value={palace} onChange={(e) => setPalace(Number(e.target.value))}>
-        {chart.palaces.map((p) => <option key={p.index} value={p.index}>{p.name} ({p.stem} {p.branch})</option>)}</select></label>
-      <fieldset className="flex gap-2 pb-1"><legend className="sr-only">Trạng thái khí</legend>
-        {(['balanced', 'unbalanced'] as const).map((value) => <label key={value} className="flex items-center gap-1">
-          <input type="radio" name="khi-state" checked={state === value} onChange={() => setState(value)} />{value === 'balanced' ? 'Cân bằng khí' : 'Mất cân bằng khí'}</label>)}
-      </fieldset>
-      {state === 'unbalanced' && <label className="flex flex-col">Loại Hóa<select className={field} value={type} onChange={(e) => setType(e.target.value as TransformationType)}>
-        {TYPES.map((t) => <option key={t} value={t}>{HOA_LETTERS[t]} · {t}</option>)}</select></label>}
+      {computed && <span className="pb-1">Nguyệt hạn: <strong>{name(computed.month)}</strong> ({chart.palaces.find((p) => p.index === computed.month)?.stem})</span>}
     </div>
-    <p className="opacity-70">Trạng thái khí do bạn xác lập; hệ thống không tự kết luận cung nào mất cân bằng. Đường truy vết đi theo Phi Hóa cùng loại của Can mỗi cung nhận khí, dừng khi gặp Tự Hóa hoặc quay lại cung đã đi qua.</p>
-    <div className="grid gap-3 lg:grid-cols-[minmax(0,560px)_1fr]">
-      <div><PalaceRing chart={chart} title="Sơ đồ đường đi của khí" arrows={arrows} highlight={state === 'unbalanced' ? visited : [palace]} onPick={setPalace} />
-        {state === 'unbalanced' && <p className="text-xs opacity-70">Mũi tên màu: đường khí phát ra (đánh số theo bước) · mũi tên xám gạch: các cung phi {type} vào {name(palace)}.</p>}</div>
-      <div className="space-y-2">
-        {state === 'unbalanced' ? <>
-          <ol className="list-decimal space-y-1 pl-5">{trace.steps.map((s, i) => <li key={i}>{s.description}</li>)}</ol>
-          <p><strong>Kết thúc:</strong> {TRACE_END_LABELS[trace.end]}</p>
-          <p className="text-xs opacity-80"><strong>Khí đi vào {name(palace)}:</strong> {incoming.length ? incoming.map((s) => s.description).join('; ') : `không cung nào phi ${type} vào`}</p>
-        </> : <p>{name(palace)} được xác lập cân bằng khí; không truy vết.</p>}
-        <label className="flex flex-col">Tượng sự kiện<textarea className={field} rows={2} value={eventImage} onChange={(e) => setEventImage(e.target.value)} placeholder="Ví dụ: khí Kỵ từ Phu Thê chuyển về Mệnh…" /></label>
-        <label className="flex flex-col">Ghi chú<input className={field} value={note} onChange={(e) => setNote(e.target.value)} /></label>
-        <button type="button" onClick={save} className="rounded bg-amber-400 px-3 py-1 font-semibold text-slate-950">Lưu kết quả ngày {reviewDate}</button>
-        {message && <p role="status" className="text-xs">{message}</p>}
+    <p className="opacity-70">Cung Nguyệt hạn phi Hóa sang cung nhận khí. Cung nhận khí gồm Hóa nhận từ cung Nguyệt hạn + Lưu niên + Sinh Hóa tại cung; sau đó cung này phi khí đi.
+      Hóa phi đi tính cho cả hai vế (cung phát và cung nhận). Hai vế cùng chữ A/B/C/D thì thành bình hoành nhân tạo.</p>
+    {!computed ? <p>{lunar?.isLeap ? 'Chưa có quy tắc Nguyệt hạn cho tháng nhuận.' : 'Chọn ngày xét hạn hợp lệ.'}</p> : <>
+      <div className="grid gap-3 lg:grid-cols-[minmax(0,560px)_1fr]">
+        <div><PalaceRing chart={chart} title="Sơ đồ bình hoành nhân tạo" arrows={arrows}
+          links={selected ? [{ a: selected.receiver, b: selected.partner, color: '#e7b23c' }] : []}
+          highlight={selected ? [selected.monthPalace, selected.receiver, selected.partner] : [computed.month]} />
+          <p className="text-xs opacity-70">Mũi tên 1 (liền): cung Nguyệt hạn phi Hóa sang cung nhận khí · mũi tên 2 (gạch): cung nhận khí phi khí đi · vạch vàng: hai vế bình hoành.</p></div>
+        <div className="space-y-2">
+          {computed.balances.length === 0 && <p>Tháng này chưa có bình hoành nhân tạo.</p>}
+          {computed.balances.map((b, i) => <button type="button" key={i} onClick={() => setFocus(i)}
+            className={`block w-full rounded border p-2 text-left ${i === focus ? 'border-amber-300 bg-amber-500/10' : 'border-white/15'}`}>
+            <div className="font-mono font-semibold">{equation(b)}</div>
+            <div className="mt-1 grid gap-1 text-xs sm:grid-cols-2">
+              <div><strong>{name(b.receiver)}</strong> <Chips terms={b.leftTerms} />
+                {b.leftTerms.map((t, k) => <div key={k} className="opacity-80">{t.letter}: {t.description}</div>)}</div>
+              <div><strong>{name(b.partner)}</strong> <Chips terms={b.rightTerms} />
+                {b.rightTerms.map((t, k) => <div key={k} className="opacity-80">{t.letter}: {t.description}</div>)}</div>
+            </div>
+          </button>)}
+          {selected && <>
+            <label className="flex flex-col">Tượng sự kiện<textarea className={field} rows={2} value={eventImage} onChange={(e) => setEventImage(e.target.value)}
+              placeholder={`Ví dụ: ${name(selected.monthPalace)} đưa Lộc vào ${name(selected.receiver)}, ${name(selected.receiver)} chuyển khí sang ${name(selected.partner)}…`} /></label>
+            <label className="flex flex-col">Ghi chú<input className={field} value={note} onChange={(e) => setNote(e.target.value)} /></label>
+            <button type="button" onClick={save} className="rounded bg-amber-400 px-3 py-1 font-semibold text-slate-950">Lưu kết quả ngày {reviewDate}</button>
+          </>}
+          {message && <p role="status" className="text-xs">{message}</p>}
+        </div>
       </div>
-    </div>
+    </>}
     {history.length > 0 && <div className="overflow-auto">
       <h3 className="font-semibold">Đã lưu để đối chiếu</h3>
-      <table className="w-full text-xs"><thead><tr className="text-left opacity-70"><th className="p-1">Ngày</th><th>Cung · trạng thái</th><th>Đường khí</th><th>Tượng</th><th>Sự kiện thực tế</th><th>Đối chiếu</th><th /></tr></thead>
+      <table className="w-full text-xs"><thead><tr className="text-left opacity-70"><th className="p-1">Ngày</th><th>Phương trình</th><th>Đường khí</th><th>Tượng</th><th>Sự kiện thực tế</th><th>Đối chiếu</th><th /></tr></thead>
         <tbody>{history.map((row) => <tr key={row.id} className="border-t border-white/10 align-top">
           <td className="p-1 whitespace-nowrap">{row.solarDate}<div className="opacity-60">âm {row.lunarDate.day}/{row.lunarDate.month}/{row.lunarDate.year}</div></td>
-          <td>{row.palaceName} · {row.state === 'balanced' ? 'cân bằng' : `mất cân bằng (${row.hoaType})`}</td>
-          <td>{row.steps.length ? [row.steps[0].from, ...row.steps.map((s) => s.to)].map(name).join(' → ') : '—'}</td>
+          <td className="font-mono">{row.equation || row.palaceName}</td>
+          <td>{row.steps.map((s) => `${name(s.from)} → ${name(s.to)} (${HOA_LETTERS[s.type]})`).join('; ') || '—'}</td>
           <td>{row.eventImage || '—'}</td>
           <td><input className={field + ' w-40'} defaultValue={row.actualEvent} onBlur={(e) => e.target.value !== row.actualEvent && patch(row.id, { actualEvent: e.target.value })} placeholder="Điền sau khi xảy ra" /></td>
           <td><select className={field} value={row.match} onChange={(e) => patch(row.id, { match: e.target.value as MatchStatus })}>

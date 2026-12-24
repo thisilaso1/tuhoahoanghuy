@@ -1,4 +1,5 @@
 import { collectLayeredTransformations, type TransformationLayer } from './dailyLimits';
+import { calculateAnnualLimitState, type MonthlyLimitMethod } from './annualLimits';
 import { calculateAllFlyingTransformations } from './tuHoaEngine';
 import type { NatalChart, TransformationType } from './types';
 import { variableName } from './palaceScore';
@@ -358,52 +359,63 @@ export function balanceTimeline(
   return milestones;
 }
 
-// ─── Bình hoành nhân tạo: truy vết đường Phi Hóa ─────────────────────────────────────────────────────
-// Trạng thái cân bằng / mất cân bằng khí do người dùng xác lập (không tự suy ra). Với cung mất cân bằng, đi theo
-// Phi Hóa của loại đã chọn: cung phát khí -> cung nhận khí; nếu cung nhận tiếp tục phi cùng loại thì đi tiếp.
-// Dừng khi gặp Tự Hóa (khí thoát tại cung), khi quay lại một cung đã đi qua, hoặc sau 12 bước.
+// ─── Bình hoành nhân tạo theo Nguyệt hạn ─────────────────────────────────────────────────────────────
+// Chỉ xét trong tháng. Cung Nguyệt hạn M phi Hóa sang cung R: R nhận khí. Phần của R = Hóa nhận từ M + Hóa Lưu niên +
+// Sinh Hóa tại R. Sau khi nhận khí, R phi khí đi: với mỗi cung P mà Can R phi Hóa sang, Hóa đó tính cho cả hai vế
+// (R phát, P nhận). Vế P = Lưu niên + Sinh Hóa tại P + Hóa nhận từ R (và Hóa nhận từ M nếu P cũng được M phi vào).
+// Hai vế cùng chữ A/B/C/D thì thành bình hoành nhân tạo. Ví dụ 25/09/2000 giờ Tỵ, tháng 11/2026: Quan Lộc (Nguyệt hạn,
+// can Giáp) phi Lộc sang Tài Bạch; Tài Bạch có Kỵ Lưu niên; Tài Bạch can Mậu phi Khoa sang Huynh Đệ (Sinh Kỵ, Lưu niên
+// Lộc): Tài Bạch A + C + D = Huynh Đệ A + C + D.
 
-export interface TraceStep {
-  from: number;
-  to: number;
-  type: TransformationType;
-  star: string;
-  stem: string;
-  mode: 'flying' | 'ly_tam' | 'huong_tam';
-  description: string;
+export interface ArtificialBalance {
+  monthPalace: number;   // M: cung Nguyệt hạn
+  receiver: number;      // R: cung nhận khí từ M
+  partner: number;       // P: cung R phi khí sang
+  received: HoaTerm[];   // Hóa R nhận từ M
+  emitted: HoaTerm[];    // Hóa R phi sang P
+  leftTerms: HoaTerm[];  // vế R
+  rightTerms: HoaTerm[]; // vế P
+  text: string;
 }
 
-export type TraceEnd = 'tu_hoa' | 'loop' | 'max_steps';
-export const TRACE_END_LABELS: Record<TraceEnd, string> = {
-  tu_hoa: 'Dừng ở Tự Hóa (khí thoát tại cung)', loop: 'Quay lại cung đã đi qua (vòng khép kín)', max_steps: 'Đủ 12 bước',
-};
+export function monthLimitPalace(chart: NatalChart, lunarYear: number, lunarMonth: number, method: MonthlyLimitMethod = 'tieu_han') {
+  return calculateAnnualLimitState(chart, lunarYear, lunarMonth, method).monthlyLimits[lunarMonth - 1].branchIndex;
+}
 
-export interface PhiHoaTrace { start: number; type: TransformationType; steps: TraceStep[]; end: TraceEnd }
-
-export function tracePhiHoaChain(chart: NatalChart, start: number, type: TransformationType, maxSteps = 12): PhiHoaTrace {
-  const edges = calculateAllFlyingTransformations(chart, 'kham_thien');
-  const steps: TraceStep[] = [];
-  const visited = new Set([start]);
-  let current = start;
-  let end: TraceEnd = 'max_steps';
-  for (let i = 0; i < maxSteps; i++) {
-    const edge = edges.find((e) => e.sourcePalaceIndex === current && e.type === type)!;
-    steps.push({ from: edge.sourcePalaceIndex, to: edge.targetPalaceIndex, type, star: edge.star, stem: edge.sourceStem, mode: edge.mode,
-      description: edge.mode === 'ly_tam'
-        ? `Can ${edge.sourceStem} cung ${edge.sourcePalaceName} tự hóa ${type} (${edge.star}): khí thoát tại cung`
-        : `Can ${edge.sourceStem} cung ${edge.sourcePalaceName} phi ${type} (${edge.star}) sang ${edge.targetPalaceName}` });
-    if (edge.mode === 'ly_tam') { end = 'tu_hoa'; break; }
-    if (visited.has(edge.targetPalaceIndex)) { end = 'loop'; break; }
-    visited.add(edge.targetPalaceIndex);
-    current = edge.targetPalaceIndex;
+export function findArtificialBalances(
+  chart: NatalChart, lunarYear: number, lunarMonth: number, method: MonthlyLimitMethod = 'tieu_han',
+): ArtificialBalance[] {
+  const name = (index: number) => chart.palaces.find((p) => p.index === index)?.name ?? String(index);
+  const month = monthLimitPalace(chart, lunarYear, lunarMonth, method);
+  const base = new Map<number, HoaTerm[]>(chart.palaces.map((p) => [p.index, []]));
+  for (const item of collectLayeredTransformations(chart, lunarYear, lunarMonth).layers) {
+    if (item.layer !== 'NGUYEN_CUC' && item.layer !== 'LUU_NIEN') continue;
+    const origin = LAYER_ORIGIN[item.layer];
+    base.get(item.palaceIndex)!.push({ letter: HOA_LETTERS[item.type], type: item.type, star: item.star, origin,
+      fromPalaceIndex: null, toPalaceIndex: item.palaceIndex, description: `${HOA_ORIGIN_LABELS[origin]} ${item.type} (${item.star}) tại ${name(item.palaceIndex)}` });
   }
-  return { start, type, steps, end };
-}
+  const edges = calculateAllFlyingTransformations(chart, 'kham_thien').filter((e) => e.mode !== 'ly_tam');
+  const flown = (from: number, to: number, origin: 'PHI_NHAP' | 'PHI_XUAT'): HoaTerm[] => edges
+    .filter((e) => e.sourcePalaceIndex === from && e.targetPalaceIndex === to).map((e) => ({
+      letter: HOA_LETTERS[e.type], type: e.type, star: e.star, origin, fromPalaceIndex: from, toPalaceIndex: to,
+      description: origin === 'PHI_NHAP'
+        ? `Phi Hóa nhập: can ${e.sourceStem} cung ${e.sourcePalaceName}${from === month ? ' (Nguyệt hạn)' : ''} hóa ${e.type} (${e.star}) nhập ${e.targetPalaceName}`
+        : `Phi Hóa xuất: can ${e.sourceStem} cung ${e.sourcePalaceName} phi ${e.type} (${e.star}) sang ${e.targetPalaceName}` }));
 
-/** Palaces whose stem flies a Hóa of ``type`` into ``palace`` (khí đi vào cung). */
-export function incomingPhiHoa(chart: NatalChart, palace: number, type: TransformationType): TraceStep[] {
-  return calculateAllFlyingTransformations(chart, 'kham_thien')
-    .filter((e) => e.targetPalaceIndex === palace && e.type === type && e.sourcePalaceIndex !== palace)
-    .map((e) => ({ from: e.sourcePalaceIndex, to: palace, type, star: e.star, stem: e.sourceStem, mode: e.mode,
-      description: `Can ${e.sourceStem} cung ${e.sourcePalaceName} phi ${type} (${e.star}) vào ${e.targetPalaceName}` }));
+  const results: ArtificialBalance[] = [];
+  const receivers = [...new Set(edges.filter((e) => e.sourcePalaceIndex === month && e.targetPalaceIndex !== month).map((e) => e.targetPalaceIndex))];
+  for (const r of receivers) {
+    const received = flown(month, r, 'PHI_NHAP');
+    const targets = [...new Set(edges.filter((e) => e.sourcePalaceIndex === r && e.targetPalaceIndex !== r).map((e) => e.targetPalaceIndex))];
+    for (const p of targets) {
+      const emitted = flown(r, p, 'PHI_XUAT');
+      const left = [...received, ...base.get(r)!, ...emitted];
+      const right = [...base.get(p)!, ...flown(r, p, 'PHI_NHAP'), ...(p !== month ? flown(month, p, 'PHI_NHAP') : [])];
+      const [lc, rc] = [letterCounts(left), letterCounts(right)];
+      if (LETTER_ORDER.some((t) => lc[t] !== rc[t])) continue;
+      const leftTerms = sortTerms(left);
+      results.push({ monthPalace: month, receiver: r, partner: p, received, emitted, leftTerms, rightTerms: sortTerms(right), text: termsText(leftTerms) });
+    }
+  }
+  return results;
 }

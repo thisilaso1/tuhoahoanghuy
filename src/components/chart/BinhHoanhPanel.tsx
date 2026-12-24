@@ -6,9 +6,10 @@ import {
 import { LAYER_LABELS, type TransformationLayer } from '../../domain/dailyLimits';
 import { lunarToSolar, solarToLunar } from '../../domain/lunarCalendar';
 import type { NatalChart } from '../../domain/types';
+import type { MonthlyLimitMethod } from '../../domain/annualLimits';
 import { ArtificialBalanceSection, NaturalBalanceSection } from './BinhHoanhAnalysis';
 
-interface Props { chart: NatalChart; lunarYear: number; lunarMonth: number; isLeap: boolean }
+interface Props { chart: NatalChart; lunarYear: number; lunarMonth: number; isLeap: boolean; monthlyMethod?: MonthlyLimitMethod }
 
 type Mode = 'tu_hoa' | 'tu_nhien' | 'nhan_tao' | 'dai_so';
 const pad = (value: number) => String(value).padStart(2, '0');
@@ -24,7 +25,7 @@ function firstSolarOfMonth(lunarYear: number, lunarMonth: number): string | null
 }
 
 /** Tự động phát hiện quan hệ bình hoành giữa 12 cung từ dữ liệu Hóa của lá số. */
-export function BinhHoanhPanel({ chart, lunarYear, lunarMonth, isLeap }: Props) {
+export function BinhHoanhPanel({ chart, lunarYear, lunarMonth, isLeap, monthlyMethod }: Props) {
   const [reviewDate, setReviewDate] = useState(() => firstSolarOfMonth(lunarYear, lunarMonth) ?? '');
   const [natureLevel, setNatureLevel] = useState<NatureLevel>('type_star');
   const [layers, setLayers] = useState<TransformationLayer[]>(ALL_LAYERS);
@@ -62,12 +63,12 @@ export function BinhHoanhPanel({ chart, lunarYear, lunarMonth, isLeap }: Props) 
   const modeSelect = <label className="flex flex-col">Cách tìm<select className={field} value={mode} onChange={(e) => setMode(e.target.value as Mode)}>
     <option value="tu_hoa">Theo Tứ Hóa A·B·C·D tại ngày xét hạn</option>
     <option value="tu_nhien">Bình hoành tự nhiên (lá số gốc + mốc đời)</option>
-    <option value="nhan_tao">Bình hoành nhân tạo (truy vết Phi Hóa)</option>
+    <option value="nhan_tao">Bình hoành nhân tạo trong tháng (theo Nguyệt hạn)</option>
     <option value="dai_so">Đại số theo nguồn gốc biến (nâng cao)</option></select></label>;
   if (mode === 'tu_nhien') return <NaturalBalanceSection chart={chart} modeSelect={modeSelect} />;
   if (mode === 'nhan_tao') {
     return <ArtificialBalanceSection chart={chart} reviewDate={reviewDate} setReviewDate={setReviewDate} lunarText={lunarText}
-      modeSelect={modeSelect} solarToLunar={solarToLunar} />;
+      modeSelect={modeSelect} solarToLunar={solarToLunar} monthlyMethod={monthlyMethod} />;
   }
   if (mode === 'tu_hoa' && lunar) {
     return <TuHoaBalanceSection chart={chart} lunarYear={lunar.lYear} lunarMonth={lunar.lMonth} isLeap={lunar.isLeap}

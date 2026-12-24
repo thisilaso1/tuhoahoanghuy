@@ -175,6 +175,8 @@ export interface BalanceTraceInput {
   hoaType: TransformationType;
   steps: BalanceTraceStep[];
   end: 'tu_hoa' | 'loop' | 'max_steps' | null;
+  monthPalaceIndex?: number;
+  equation?: string;
   solarDate: string;
   lunarDate: { day: number; month: number; year: number; isLeap: boolean };
   eventImage: string;

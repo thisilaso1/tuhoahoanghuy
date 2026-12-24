@@ -155,9 +155,9 @@ export function LimitCalendarView() {
           {dayEvents.length > 3 && <div className="opacity-70">+{dayEvents.length - 3}</div>}
           {(scoresByDate.get(iso) ?? []).slice(0, 2).map((score) => <div key={score.id} className="mt-0.5 truncate rounded border border-sky-400/40 px-1">
             ⚖ {score.palaceName} {score.total}đ</div>)}
-          {traces.filter((trace) => trace.solarDate === iso).slice(0, 2).map((trace) => <div key={trace.id} title={trace.eventImage}
+          {traces.filter((trace) => trace.solarDate === iso).slice(0, 2).map((trace) => <div key={trace.id} title={[trace.equation, trace.eventImage].filter(Boolean).join(' · ')}
             className="mt-0.5 truncate rounded border border-fuchsia-400/40 px-1">
-            ⇢ {trace.palaceName} {trace.state === 'balanced' ? 'cân bằng' : trace.hoaType}</div>)}
+            ⇢ {trace.equation || `${trace.palaceName} ${trace.state === 'balanced' ? 'cân bằng' : trace.hoaType}`}</div>)}
           {needsUpdate && <div className="text-amber-300">Cần cập nhật sự kiện</div>}
         </button>;
       })}

@@ -327,7 +327,7 @@ export const MenhBanView: React.FC = () => {
         }} />}
       {khamThienLimits && <PalaceScoreBoard key={activeChart.id} chart={activeChart} />}
       {khamThienLimits && <BinhHoanhPanel key={'bh-' + activeChart.id} chart={activeChart} lunarYear={activeChart.forecastYear}
-        lunarMonth={selectedLunarMonth} isLeap={isLeapMonth} />}
+        lunarMonth={selectedLunarMonth} isLeap={isLeapMonth} monthlyMethod={monthlyMethod} />}
 
       {/* Give the birth chart the full row; palace details follow below it. */}
       <div className="chart-and-filter-layout">

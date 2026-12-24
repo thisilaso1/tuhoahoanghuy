@@ -99,7 +99,7 @@ describe('Quan hệ bình hoành', () => {
 
 
 describe('Bình hoành tự nhiên và nhân tạo', async () => {
-  const { findNaturalBalances, balanceTimeline, tracePhiHoaChain, incomingPhiHoa } = await import('./binhHoanh');
+  const { findNaturalBalances, balanceTimeline, findArtificialBalances, monthLimitPalace } = await import('./binhHoanh');
   const chart = generateNatalChart({ name: 'Canh Thìn', date: '2000-09-25', time: '10:20', gender: 'Nam', calendar: 'solar', forecastYear: 2026 });
   const name = (index: number) => chart.palaces.find((p) => p.index === index)!.name;
 
@@ -119,22 +119,22 @@ describe('Bình hoành tự nhiên và nhân tạo', async () => {
     expect(timeline.find((m) => m.lunarYear === 2026)?.canChi ?? 'Bính Ngọ').toBe('Bính Ngọ');
   });
 
-  it('truy vết Kỵ từ Tật Ách dừng ở Tự Hóa; mỗi bước đi theo Phi Hóa cùng loại của cung nhận', () => {
-    const tatAch = chart.palaces.find((p) => p.name === 'Tật Ách')!.index;
-    const trace = tracePhiHoaChain(chart, tatAch, 'Kỵ');
-    expect(trace.steps).toHaveLength(1);
-    expect(trace.end).toBe('tu_hoa');
-    expect(trace.steps[0]).toMatchObject({ from: tatAch, to: tatAch, star: 'Cự Môn', stem: 'Đinh', mode: 'ly_tam' });
-    for (let start = 0; start < 12; start++) {
-      for (const type of ['Lộc', 'Quyền', 'Khoa', 'Kỵ'] as const) {
-        const t = tracePhiHoaChain(chart, start, type);
-        expect(t.steps[0].from).toBe(start);
-        t.steps.slice(1).forEach((step, i) => expect(step.from).toBe(t.steps[i].to));
-        expect(t.steps.length).toBeLessThanOrEqual(12);
+  it('nhân tạo tháng 11/2026: Quan Lộc (Nguyệt hạn) phi Lộc sang Tài Bạch; Tài Bạch phi Khoa sang Huynh Đệ', () => {
+    expect(name(monthLimitPalace(chart, 2026, 11))).toBe('Quan Lộc');
+    const balances = findArtificialBalances(chart, 2026, 11);
+    const tai = balances.find((b) => name(b.receiver) === 'Tài Bạch' && name(b.partner) === 'Huynh Đệ')!;
+    expect(tai.text).toBe('A + C + D');
+    expect(tai.rightTerms.map((t) => t.letter).join(' + ')).toBe('A + C + D');
+    expect(tai.received).toMatchObject([{ type: 'Lộc', star: 'Liêm Trinh', fromPalaceIndex: tai.monthPalace }]);
+    expect(tai.emitted).toMatchObject([{ type: 'Khoa', star: 'Hữu Bật', origin: 'PHI_XUAT' }]);
+    expect(tai.leftTerms.map((t) => t.origin).sort()).toEqual(['LUU_NIEN', 'PHI_NHAP', 'PHI_XUAT']);
+    expect(tai.rightTerms.map((t) => t.origin).sort()).toEqual(['LUU_NIEN', 'PHI_NHAP', 'SINH_HOA']);
+    for (let month = 1; month <= 12; month++) {
+      for (const b of findArtificialBalances(chart, 2026, month)) {
+        expect(b.received.every((t) => t.fromPalaceIndex === b.monthPalace && t.toPalaceIndex === b.receiver)).toBe(true);
+        expect(b.emitted.length).toBeGreaterThan(0);
+        expect(b.text).toBe(b.rightTerms.map((t) => t.letter).join(' + '));
       }
     }
-    const quyen = tracePhiHoaChain(chart, tatAch, 'Quyền');
-    expect(name(quyen.steps[0].to)).toBe('Huynh Đệ');
-    expect(incomingPhiHoa(chart, tatAch, 'Lộc').map((s) => name(s.from))).toEqual(['Phụ Mẫu']);
   });
 });
