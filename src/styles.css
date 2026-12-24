@@ -1629,7 +1629,17 @@ h1, h2, h3, h4, .font-serif {
   .dao-si-donate[open] :is(.dao-si-hand, .dao-si-spark, .dao-si-head, .dao-si-gaze, .dao-si-smile, .dao-si-mouth, .dao-si-speech) { animation: none; }
 }
 
-@media print { .dao-si-donate { display: none; } }
+@media print { .dao-si-donate, .dao-si-toggle { display: none; } }
+/* Mobile: nút ẩn/hiện đạo sĩ (desktop luôn hiện, không có nút). */
+.dao-si-toggle { display: none; }
+@media (max-width: 767px) {
+  .dao-si-toggle { position: fixed; z-index: 41; display: grid; place-items: center; border: 1px solid #9bb8cc66; border-radius: 999px;
+    background: #0b1725e6; color: #e4eef5; box-shadow: 0 2px 6px #07111d88; cursor: pointer; }
+  .dao-si-hide { right: max(10px, env(safe-area-inset-right)); bottom: calc(max(12px, env(safe-area-inset-bottom)) + clamp(74px, 12vw, 104px) - 6px);
+    width: 24px; height: 24px; font-size: 16px; line-height: 1; }
+  .dao-si-show { right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); width: 36px; height: 36px; font-size: 18px; }
+  .dao-si-wrap.is-hidden .dao-si-donate { display: none; }
+}
 /* Phi Hóa Lưu niên (LN, dashed ring) and Nguyệt hạn (NH, dotted ring) markers beside the Sinh Niên badges. */
 .chart-theme .chart-period-hua { display: inline-flex; align-items: baseline; justify-content: center; min-width: 24px; height: 21px; padding: 0 3px; border-radius: 11px; font-size: 11px; font-weight: 900; line-height: 21px; background: transparent; }
 .chart-theme .chart-period-hua sub { font-size: 7px; font-weight: 700; margin-left: 1px; }

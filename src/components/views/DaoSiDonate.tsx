@@ -1,5 +1,19 @@
+import { useState } from 'react';
+
+const HIDDEN_KEY = 'hoai_nguyet_dao_si_hidden';
+
+/** Đạo sĩ ủng hộ ở góc màn hình. Trên mobile có nút ẩn/hiện (nhớ trên máy) vì nhân vật che nội dung. */
 export function DaoSiDonate() {
+  const [hidden, setHidden] = useState(() => localStorage.getItem(HIDDEN_KEY) === '1');
+  const toggle = (value: boolean) => {
+    setHidden(value);
+    localStorage.setItem(HIDDEN_KEY, value ? '1' : '0');
+  };
   return (
+    <div className={`dao-si-wrap${hidden ? ' is-hidden' : ''}`}>
+      {hidden
+        ? <button type="button" className="dao-si-toggle dao-si-show" onClick={() => toggle(false)} aria-label="Hiện đạo sĩ">☯</button>
+        : <button type="button" className="dao-si-toggle dao-si-hide" onClick={() => toggle(true)} aria-label="Ẩn đạo sĩ">×</button>}
     <details className="dao-si-donate">
       <summary aria-label="Đạo hữu, tôi tính ra quẻ cho bạn hôm nay nè. Bấm để nghe tiếp.">
         <span className="dao-si-greeting" aria-hidden="true">Đạo hữu, tôi tính ra quẻ cho bạn hôm nay nè!</span>
@@ -51,5 +65,6 @@ export function DaoSiDonate() {
         <small>Quét mã bằng ứng dụng ngân hàng để ủng hộ.</small>
       </div>
     </details>
+    </div>
   );
 }
