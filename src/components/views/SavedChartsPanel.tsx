@@ -4,6 +4,7 @@ import {
   chartBirthInput, deleteSavedChart, ensureSavedChart, listCharts, saveBirthInput, updateSavedChart,
   type ChartSchool, type SavedChart,
 } from '../../api/userData';
+import { setOpenedSavedChart } from '../../state/openedSavedChart';
 import type { BirthInput, CalendarType, Gender } from '../../domain/types';
 
 const SCHOOL_LABELS: Record<ChartSchool, string> = { kham_thien: 'Khâm Thiên', nam_phai: 'Nam Phái' };
@@ -108,7 +109,8 @@ export function SavedChartsPanel() {
     await load(query);
   });
   const open = (item: SavedChart) => run(async () => {
-    await createChart({ ...item.birthInput, forecastYear: new Date().getFullYear() }, item.school);
+    const natal = await createChart({ ...item.birthInput, forecastYear: new Date().getFullYear() }, item.school);
+    setOpenedSavedChart({ savedId: item.id, natalId: natal.id });
     navigateTo('/menh-ban');
   });
   const remove = (item: SavedChart) => run(async () => {

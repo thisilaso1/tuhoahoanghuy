@@ -4,6 +4,7 @@ import { DEFAULT_PHI_HOA_VISIBILITY } from '../chart/PhiHoaFilterPanel';
 import { ProfileLimitEvents } from './ProfileLimitEvents';
 import { AccountBirthProfile } from './AccountBirthProfile';
 import { SavedChartsPanel } from './SavedChartsPanel';
+import { AdminConsole } from './AdminConsole';
 import { useApp } from '../../context/AppContext';
 import { User, Trash2, Plus, Download, Upload, CheckCircle } from 'lucide-react';
 
@@ -115,6 +116,7 @@ export const HoSoView: React.FC = () => {
       {authenticatedUser && <>
         <AccountBirthProfile key={authenticatedUser.id} user={authenticatedUser} />
         <ProfileLimitEvents key={authenticatedUser.id} userId={authenticatedUser.id} chart={profileChart} />
+        {authenticatedUser.role === 'admin' && <div className="mb-10"><AdminConsole key={'admin-' + authenticatedUser.id} /></div>}
         <div className="mb-10"><SavedChartsPanel key={'saved-' + authenticatedUser.id} /></div>
       </>}
 

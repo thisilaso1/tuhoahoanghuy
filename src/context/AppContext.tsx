@@ -42,6 +42,8 @@ export interface AuthenticatedUserProfile {
   gender?: 'Nam' | 'Nữ';
   calendar?: 'solar' | 'lunar';
   isLeapMonth?: boolean;
+  email?: string;
+  role?: 'admin' | 'user';
 }
 
 interface AppContextType {

@@ -45,12 +45,16 @@ export function AccountView({ mode }: { mode: 'login' | 'register' }) {
     }
     setBusy(true);
     setError('');
+    const remember = fields.get('remember') === 'on';
+    fields.delete('remember');
+    const email = String(fields.get('email') ?? '');
+    const password = String(fields.get('password') ?? '');
 
     try {
       const response = await fetch(`/api/auth/${mode}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(Object.fromEntries(fields)),
+        body: JSON.stringify({ ...Object.fromEntries(fields), remember }),
       });
       if (response.status === 401) {
         setError('Email hoặc mật khẩu không đúng.');
@@ -67,6 +71,14 @@ export function AccountView({ mode }: { mode: 'login' | 'register' }) {
       }
       if (!response.ok) throw new Error();
       const { user }: { user: AuthenticatedUserProfile } = await response.json();
+      // Offer to save the password in the browser's password manager on this device (Chrome/Edge/Android);
+      // other browsers save it from the form's autocomplete fields. The app itself never stores the password.
+      if (remember && 'PasswordCredential' in window) {
+        try {
+          const Credential = (window as unknown as { PasswordCredential: new (data: { id: string; password: string; name?: string }) => Credential }).PasswordCredential;
+          await navigator.credentials.store(new Credential({ id: email, password, name: user.name }));
+        } catch { /* the user may decline */ }
+      }
       setAuthenticatedUser(user);
       if (currentRoute !== '/ho-so') navigateTo('/');
     } catch {
@@ -114,6 +126,10 @@ export function AccountView({ mode }: { mode: 'login' | 'register' }) {
                   required minLength={registering ? 12 : undefined} maxLength={256}
                   placeholder={registering ? 'Tối thiểu 12 ký tự' : undefined} className="w-full px-3" />
               </div>
+              <label className="flex items-center gap-2 text-sm text-slate-200">
+                <input type="checkbox" name="remember" defaultChecked />
+                Ghi nhớ đăng nhập và lưu mật khẩu trên máy này
+              </label>
               {error && <p role="alert" className="text-sm text-rose-300">{error}</p>}
               <button type="submit" disabled={busy} className="chart-create-submit disabled:opacity-60">
                 {busy ? 'Đang xử lý…' : title}<ArrowRight size={16} />

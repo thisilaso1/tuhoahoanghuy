@@ -13,6 +13,8 @@ export interface SavedChart {
   birthInput: BirthInput;
   createdAt: string;
   updatedAt: string;
+  /** Only in admin views. */
+  owner?: { id: string; name: string; email: string };
 }
 
 export type MatchStatus = 'pending' | 'matched' | 'partial' | 'missed';
@@ -58,6 +60,10 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
 
 export const listCharts = (q = '') =>
   call<{ items: SavedChart[] }>('/api/auth/charts' + (q ? '?q=' + encodeURIComponent(q) : '')).then((r) => r.items);
+/** Admin: every account's charts with their owner; q matches the chart name or the owner's name / email. */
+export const listAllCharts = (q = '') =>
+  call<{ items: SavedChart[] }>('/api/auth/charts?all=1' + (q ? '&q=' + encodeURIComponent(q) : '')).then((r) => r.items);
+export const getSavedChart = (id: string) => call<SavedChart>('/api/auth/charts/' + id);
 export const createSavedChart = (name: string, birthInput: BirthInput, school: ChartSchool) =>
   call<SavedChart>('/api/auth/charts', { method: 'POST', body: JSON.stringify({ name, birthInput, school }) });
 export const updateSavedChart = (id: string, change: { name?: string; school?: ChartSchool; birthInput?: Partial<BirthInput> }) =>
@@ -213,15 +219,38 @@ export interface ChartPredictionInput {
   targetMonth: number | null;
   targetDate: string | null;
   content: string;
+  /** Formatted content from the editor (sanitized by the server); empty for plain-text luận đoán. */
+  contentHtml: string;
   note: string;
 }
 export interface ChartPrediction extends ChartPredictionInput {
   id: string; chartId: string; chartName: string; actualEvent: string; match: MatchStatus; createdAt: string; updatedAt: string;
+  questionId: string | null; authorName: string; authorRole: 'admin' | 'user'; canEdit: boolean;
 }
 export const listChartPredictions = (chartId?: string) =>
   call<{ items: ChartPrediction[] }>('/api/auth/chart-predictions' + (chartId ? '?chartId=' + encodeURIComponent(chartId) : '')).then((r) => r.items);
-export const createChartPrediction = (chartId: string, input: ChartPredictionInput) =>
+export const createChartPrediction = (chartId: string, input: ChartPredictionInput & { questionId?: string }) =>
   call<ChartPrediction>('/api/auth/chart-predictions', { method: 'POST', body: JSON.stringify({ chartId, ...input }) });
 export const updateChartPrediction = (id: string, input: Partial<ChartPredictionInput & Pick<ChartPrediction, 'actualEvent' | 'match'>>) =>
   call<ChartPrediction>('/api/auth/chart-predictions/' + id, { method: 'PATCH', body: JSON.stringify(input) });
 export const deleteChartPrediction = (id: string) => call<{ deleted: string }>('/api/auth/chart-predictions/' + id, { method: 'DELETE' });
+
+// Câu hỏi cần luận: users ask about their charts; the admin orders the queue, searches it and answers with a luận đoán.
+export type QuestionStatus = 'open' | 'answered' | 'closed';
+export const QUESTION_STATUS_LABELS: Record<QuestionStatus, string> = { open: 'Đang chờ luận', answered: 'Đã luận', closed: 'Đã đóng' };
+export interface ChartQuestion {
+  id: string; chartId: string; chartName: string; question: string; status: QuestionStatus; rank: number;
+  predictionId: string | null; createdAt: string; updatedAt: string; answeredAt: string | null;
+  owner?: { id: string; name: string; email: string };
+}
+export function listQuestions(filter: { chartId?: string; status?: QuestionStatus; q?: string } = {}) {
+  const query = new URLSearchParams(Object.entries(filter).filter(([, value]) => value) as [string, string][]).toString();
+  return call<{ items: ChartQuestion[] }>('/api/auth/questions' + (query ? '?' + query : '')).then((r) => r.items);
+}
+export const askQuestion = (chartId: string, question: string) =>
+  call<ChartQuestion>('/api/auth/questions', { method: 'POST', body: JSON.stringify({ chartId, question }) });
+export const updateQuestion = (id: string, change: Partial<Pick<ChartQuestion, 'question' | 'status' | 'rank'>>) =>
+  call<ChartQuestion>('/api/auth/questions/' + id, { method: 'PATCH', body: JSON.stringify(change) });
+export const deleteQuestion = (id: string) => call<{ deleted: string }>('/api/auth/questions/' + id, { method: 'DELETE' });
+export const reorderQuestions = (ids: string[]) =>
+  call<{ ordered: number }>('/api/auth/questions/reorder', { method: 'POST', body: JSON.stringify({ ids }) });

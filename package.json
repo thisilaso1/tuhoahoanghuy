@@ -10,6 +10,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "dompurify": "^3.5.2",
     "html-to-image": "^1.11.13",
     "lucide-react": "^0.468.0",
     "react": "^19.0.0",
