@@ -1639,4 +1639,11 @@ h1, h2, h3, h4, .font-serif {
 .chart-theme .chart-period-hua.hua-quyen { color: #a96700; }
 .chart-theme .chart-period-hua.hua-khoa { color: #0759a5; }
 .chart-theme .chart-period-hua.hua-ky { color: #bf2448; }
+/* Click a Phi Hóa line (or its A/B/C/D badge) to fade it; click again to restore. */
+.phi-hoa-edge-clickable { pointer-events: auto; cursor: pointer; }
+.phi-hoa-edge-clickable .phi-hoa-hit { pointer-events: stroke; }
+.phi-hoa-edge-clickable:hover path:not(.phi-hoa-hit) { stroke-width: 4; }
+.phi-hoa-edge.phi-hoa-dimmed { opacity: .12; }
+.phi-hoa-edge.phi-hoa-dimmed:hover { opacity: .35; }
 
+.phi-hoa-edge.phi-hoa-filtered-out .phi-hoa-hit { pointer-events: none; }

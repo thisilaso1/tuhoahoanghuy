@@ -1,5 +1,5 @@
 import type { AnnualLimitState } from '../../domain/annualLimits';
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { BRANCHES, NatalChart, STEMS } from '../../domain/types';
 import { PalaceCell } from './PalaceCell';
 import { calculateAllFlyingTransformations, FlyingTransformation, getAnnualTransformations, getBirthYearTransformations, getTransformationsForStem, TuHoaSchool } from '../../domain/tuHoaEngine';
@@ -119,6 +119,15 @@ export const NatalChart12: React.FC<NatalChart12Props> = ({
 }) => {
   const chartRef = useRef<HTMLDivElement>(null);
   const [hoveredPalaceIndex, setHoveredPalaceIndex] = useState<number | null>(null);
+  // Phi Hóa lines the user clicked to fade out; click again to bring one back.
+  const [dimmedEdges, setDimmedEdges] = useState<Set<string>>(new Set());
+  const chartIdentity = `${chart.lunarDate.year}-${chart.lunarDate.month}-${chart.lunarDate.day}-${chart.birthCanChi.hour.branch}-${chart.gender}`;
+  useEffect(() => { setDimmedEdges(new Set()); }, [chartIdentity]);
+  const toggleEdge = (id: string) => setDimmedEdges((prev) => {
+    const next = new Set(prev);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    return next;
+  });
   const allTransformations = school === 'kham_thien' ? calculateAllFlyingTransformations(chart, school) : [];
   const birthYearTransformations = getBirthYearTransformations(chart, school);
   const annualStars = school === 'nam_phai' && layers.showAnnual ? calculateAnnualStars(chart, chart.forecastYear) : [];
@@ -346,12 +355,20 @@ export const NatalChart12: React.FC<NatalChart12Props> = ({
               t.mode === 'ly_tam' ? '4 4' : t.mode === 'huong_tam' ? '12 4 2 4' : '8 5';
 
             return (
-              <g key={t.id} className={`group phi-hoa-edge ${isFilteredOut ? 'phi-hoa-filtered-out' : ''}`} aria-hidden={isFilteredOut}>
+              <g key={t.id}
+                className={`group phi-hoa-edge phi-hoa-edge-clickable ${isFilteredOut ? 'phi-hoa-filtered-out' : ''} ${dimmedEdges.has(t.id) ? 'phi-hoa-dimmed' : ''}`}
+                aria-hidden={isFilteredOut}
+                role="button"
+                aria-pressed={dimmedEdges.has(t.id)}
+                onClick={(event) => { event.stopPropagation(); toggleEdge(t.id); }}>
                 <title>
-                  {t.mode === 'ly_tam'
+                  {(t.mode === 'ly_tam'
                     ? `Cung ${chart.palaces[t.sourcePalaceIndex].name} tự hóa ${t.type}, hướng ra ngoài lá số`
-                    : `${t.mode === 'huong_tam' ? 'Hướng tâm' : 'Phi tinh'} ${t.type}: ${chart.palaces[t.sourcePalaceIndex].name} → ${chart.palaces[t.targetPalaceIndex].name}`}
+                    : `${t.mode === 'huong_tam' ? 'Hướng tâm' : 'Phi tinh'} ${t.type}: ${chart.palaces[t.sourcePalaceIndex].name} → ${chart.palaces[t.targetPalaceIndex].name}`)
+                    + (dimmedEdges.has(t.id) ? ' · bấm để hiện lại' : ' · bấm để làm mờ')}
                 </title>
+                {/* Wide transparent stroke so the thin dashed line is easy to click. */}
+                <path d={pathD} fill="none" stroke="transparent" strokeWidth={16} className="phi-hoa-hit" />
                 <path
                   d={pathD}
                   fill="none"
@@ -399,6 +416,12 @@ export const NatalChart12: React.FC<NatalChart12Props> = ({
                 ? `Phi Hóa từ ${selectedPhiPalaceIndices.map((index) => chart.palaces[index].name).join(', ')}`
                 : 'Chọn một hoặc nhiều cung để xem Phi Hóa'}
           </span>
+          {school === 'kham_thien' && dimmedEdges.size > 0 && (
+            <button type="button" onClick={() => setDimmedEdges(new Set())}
+              className="rounded border border-amber-700/40 px-2 py-0.5 text-amber-200 hover:bg-amber-900/30">
+              Hiện lại {dimmedEdges.size} đường đã làm mờ
+            </button>
+          )}
           {school === 'kham_thien' && <div className="flex items-center gap-2">
             <span className="flex items-center gap-1 text-emerald-400">
               <span className="inline-block h-2 w-2 rounded-full bg-emerald-400" /> A: Hóa Lộc
