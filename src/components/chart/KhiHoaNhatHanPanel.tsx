@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { ensureSavedChart, saveLimitDays } from '../../api/userData';
 import {
@@ -9,6 +9,8 @@ import type { MonthlyLimitMethod } from '../../domain/annualLimits';
 import type { NatalChart } from '../../domain/types';
 import { PalaceRing, type Arrow } from './BinhHoanhAnalysis';
 import { Fold } from '../common/Fold';
+import type { NhatHanOverlay } from './nhatHanOverlay';
+import { dailyBalanceFlow } from '../../domain/binhHoanh';
 
 const LETTER_BG: Record<Letter, string> = { A: '#34c58a', B: '#e7b23c', C: '#3f7fd8', D: '#e2546c' };
 const WEIGHTS_KEY = 'hoai_nguyet_khi_hoa_weights';
@@ -25,10 +27,10 @@ function Chips({ events }: { events: QiEvent[] }) {
     style={{ background: LETTER_BG[e.letter], outline: e.kind === 'TU_HOA' ? '1px dashed #fff' : undefined }}>{e.letter}</span>)}</span>;
 }
 
-interface Props { chart: NatalChart; lunarYear: number; lunarMonth: number; isLeap: boolean; monthlyMethod?: MonthlyLimitMethod }
+interface Props { chart: NatalChart; lunarYear: number; lunarMonth: number; isLeap: boolean; monthlyMethod?: MonthlyLimitMethod; onNhatHanOverlay?: (overlay: NhatHanOverlay | null) => void }
 
 /** Bảng Khí hóa Nhật hạn: khí của cung Nhật hạn từng ngày, nguồn từng hóa tượng, đối chiếu Bình Hoành và điểm theo trọng số người dùng. */
-export function KhiHoaNhatHanPanel({ chart, lunarYear, lunarMonth, isLeap, monthlyMethod = 'tieu_han' }: Props) {
+export function KhiHoaNhatHanPanel({ chart, lunarYear, lunarMonth, isLeap, monthlyMethod = 'tieu_han', onNhatHanOverlay }: Props) {
   const { authenticatedUser } = useApp();
   const [includeDecade, setIncludeDecade] = useState(true);
   const [includeDaily, setIncludeDaily] = useState(false);
@@ -67,6 +69,16 @@ export function KhiHoaNhatHanPanel({ chart, lunarYear, lunarMonth, isLeap, month
   const days = month.days.filter((d) => (!letterFilter || d.received.includes(letterFilter))
     && (!balanceFilter || (balanceFilter === 'identical' ? identicalOf(d).length > 0 : identicalOf(d).length === 0)));
   const selected = month.days.find((d) => d.row.lunarDay === selectedDay) ?? null;
+  // Chọn ngày ở bảng này thì lá số kẻ đường phi khí của đúng ngày đó (cùng cách tính với tab Nhật hạn di khí).
+  useEffect(() => {
+    if (!onNhatHanOverlay || selectedDay === null || isLeap) return;
+    try {
+      const day = dailyBalanceFlow(chart, lunarYear, lunarMonth, monthlyMethod).days.find((d) => d.row.lunarDay === selectedDay);
+      if (!day) return;
+      onNhatHanOverlay({ dayPalace: day.row.branchIndex, label: `Nhật hạn ${day.row.lunarDay}/${day.row.lunarMonth} âm`,
+        flights: day.phiKhi.filter((p) => !p.tuHoa).map((p) => ({ to: p.flight.toPalaceIndex!, type: p.flight.type, star: p.flight.star, phatTuong: p.level !== 'none' })) });
+    } catch { /* ignore */ }
+  }, [onNhatHanOverlay, selectedDay, chart, lunarYear, lunarMonth, monthlyMethod, isLeap]);
   const layerTerms = (qi: PalaceQi, layer: QiEvent['layer']) => qi.terms.filter((t) => t.layer === layer);
   const scoreCell = (qi: PalaceQi) => {
     const s = scoreQi(qi, appliedWeights);

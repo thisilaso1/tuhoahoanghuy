@@ -333,7 +333,7 @@ export const MenhBanView: React.FC = () => {
       {khamThienLimits && <BinhHoanhPanel key={'bh-' + activeChart.id} chart={activeChart} lunarYear={activeChart.forecastYear}
         lunarMonth={selectedLunarMonth} isLeap={isLeapMonth} monthlyMethod={monthlyMethod} onNhatHanOverlay={setNhatHanOverlay} />}
       {khamThienLimits && <KhiHoaNhatHanPanel key={'kh-' + activeChart.id} chart={activeChart} lunarYear={activeChart.forecastYear}
-        lunarMonth={selectedLunarMonth} isLeap={isLeapMonth} monthlyMethod={monthlyMethod} />}
+        lunarMonth={selectedLunarMonth} isLeap={isLeapMonth} monthlyMethod={monthlyMethod} onNhatHanOverlay={setNhatHanOverlay} />}
 
       {/* Give the birth chart the full row; palace details follow below it. */}
       <div className="chart-and-filter-layout">

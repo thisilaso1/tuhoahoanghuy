@@ -122,6 +122,10 @@ export const NatalChart12: React.FC<NatalChart12Props> = ({
   nhatHanOverlay = null,
 }) => {
   const chartRef = useRef<HTMLDivElement>(null);
+  // Bật/tắt đường phi khí Nhật hạn ngay trên lá số; nhớ trên máy.
+  const [showNhatHan, setShowNhatHan] = useState(() => { try { return localStorage.getItem('hoai_nguyet_nhat_han_on_chart') !== '0'; } catch { return true; } });
+  const toggleNhatHan = () => setShowNhatHan((on) => { try { localStorage.setItem('hoai_nguyet_nhat_han_on_chart', on ? '0' : '1'); } catch { /* ignore */ } return !on; });
+  const dayOverlay = showNhatHan ? nhatHanOverlay : null;
   const [hoveredPalaceIndex, setHoveredPalaceIndex] = useState<number | null>(null);
   // Phi Hóa lines the user clicked to fade out; click again to bring one back.
   const [dimmedEdges, setDimmedEdges] = useState<Set<string>>(new Set());
@@ -184,6 +188,13 @@ export const NatalChart12: React.FC<NatalChart12Props> = ({
         <span className="star-element-legend-title">NGŨ HÀNH TINH DIỆU</span>
         {ELEMENT_IDS.map((element) => <span className="star-element-legend-item" data-element={element} key={element}><i />{ELEMENT_LABEL[element]}</span>)}
       </div>
+      {school === 'kham_thien' && nhatHanOverlay && <div className="nhat-han-chart-toggle mb-2 flex flex-wrap items-center gap-2 text-xs">
+        <button type="button" onClick={toggleNhatHan} aria-pressed={showNhatHan}
+          className={`rounded-full border px-3 py-1 font-semibold ${showNhatHan ? 'border-amber-400 bg-amber-400/20 text-amber-700' : 'border-stone-400/50 opacity-80'}`}>
+          {showNhatHan ? '● Đang kẻ' : '○ Đã tắt'} đường phi khí {nhatHanOverlay.label} · {chart.palaces[nhatHanOverlay.dayPalace].name}</button>
+        {showNhatHan && nhatHanOverlay.flights.map((f, i) => <span key={i} className="rounded-full border px-2 py-0.5" style={{ borderColor: HOA_STROKE[f.type], color: HOA_STROKE[f.type] }}>
+          {HOA_SYMBOL[f.type]} {f.type} → {chart.palaces[f.to].name}{f.phatTuong ? '' : ' (đi qua)'}</span>)}
+      </div>}
       <div ref={chartRef} className="palace-grid w-full">
         {/* 12 Cung xung quanh */}
         {chart.palaces.map((palace) => {
@@ -275,7 +286,7 @@ export const NatalChart12: React.FC<NatalChart12Props> = ({
 
       {/* SVG Tứ Hóa Flow Lines Overlay */}
         {school === 'kham_thien' && <svg
-          className={`tuhoa-svg-overlay${nhatHanOverlay ? ' nhat-han-overlay-on' : ''}`}
+          className={`tuhoa-svg-overlay${dayOverlay ? ' nhat-han-overlay-on' : ''}`}
           viewBox="0 0 1000 1000"
           preserveAspectRatio="none"
           aria-label="Đường Tứ Hóa Khâm Thiên"
@@ -407,32 +418,32 @@ export const NatalChart12: React.FC<NatalChart12Props> = ({
               </g>
             );
           })}
-          {nhatHanOverlay && (() => {
+          {dayOverlay && (() => {
             const cell = (index: number) => { const [row, col] = BRANCH_GRID[index];
               return { x: ((col - 1) * 250 + 32) / 1.064 + 4, y: ((row - 1) * 250 + 32) / 1.064 + 4, w: 250 / 1.064 - 8, h: 250 / 1.064 - 8 }; };
-            const targets = [...new Set(nhatHanOverlay.flights.map((f) => f.to))];
-            const day = cell(nhatHanOverlay.dayPalace);
+            const targets = [...new Set(dayOverlay.flights.map((f) => f.to))];
+            const day = cell(dayOverlay.dayPalace);
             return <g className="nhat-han-overlay">
               <defs>{(['Lộc', 'Quyền', 'Khoa', 'Kỵ'] as const).map((kind) => <marker key={kind} id={`nh-arrow-${kind}`} markerWidth="7" markerHeight="7" refX="5.5" refY="3.5" orient="auto">
                 <path d="M0,0 L7,3.5 L0,7 Z" fill={HOA_STROKE[kind]} /></marker>)}</defs>
-              {targets.map((to) => { const c = cell(to); const fs = nhatHanOverlay.flights.filter((f) => f.to === to); const color = HOA_STROKE[fs[0].type];
+              {targets.map((to) => { const c = cell(to); const fs = dayOverlay.flights.filter((f) => f.to === to); const color = HOA_STROKE[fs[0].type];
                 const strong = fs.some((f) => f.phatTuong);
                 return <rect key={'t' + to} x={c.x} y={c.y} width={c.w} height={c.h} rx={10} fill={color} fillOpacity={strong ? 0.16 : 0.07}
                   stroke={color} strokeWidth={strong ? 6 : 3} strokeDasharray={strong ? undefined : '10 6'} />; })}
               <rect x={day.x} y={day.y} width={day.w} height={day.h} rx={10} fill="#f2c66d" fillOpacity={0.18} stroke="#d4a017" strokeWidth={7} />
               <text x={day.x + day.w / 2} y={day.y + day.h - 10} textAnchor="middle" fontSize="15" fontWeight="bold" fill="#b7791f"
-                stroke={theme === 'night' ? '#0A111C' : '#ffffff'} strokeWidth={4} paintOrder="stroke">{nhatHanOverlay.label}</text>
-              {nhatHanOverlay.flights.map((f, i) => {
-                const start = getPalaceEdgePoint(nhatHanOverlay.dayPalace, 'inner'); const end = getPalaceEdgePoint(f.to, 'inner');
-                const bend = (i - (nhatHanOverlay.flights.length - 1) / 2) * 60;
+                stroke={theme === 'night' ? '#0A111C' : '#ffffff'} strokeWidth={4} paintOrder="stroke">{dayOverlay.label}</text>
+              {dayOverlay.flights.map((f, i) => {
+                const start = getPalaceEdgePoint(dayOverlay.dayPalace, 'inner'); const end = getPalaceEdgePoint(f.to, 'inner');
+                const bend = (i - (dayOverlay.flights.length - 1) / 2) * 60;
                 const cx = 500 + bend, cy = 500 - bend;
                 // Nhãn gần cung đích; nhiều Hóa cùng về một cung thì lùi nhãn dọc theo đường để không chồng nhau.
-                const sameTarget = nhatHanOverlay.flights.slice(0, i).filter((other) => other.to === f.to).length;
+                const sameTarget = dayOverlay.flights.slice(0, i).filter((other) => other.to === f.to).length;
                 const t = 0.72 - sameTarget * 0.2;
                 const bx = (1 - t) ** 2 * start.x + 2 * (1 - t) * t * cx + t * t * end.x, by = (1 - t) ** 2 * start.y + 2 * (1 - t) * t * cy + t * t * end.y;
                 const color = HOA_STROKE[f.type];
                 return <g key={'f' + i}>
-                  <title>{`${nhatHanOverlay.label}: phi ${f.type} (${f.star}) → ${chart.palaces[f.to].name}${f.phatTuong ? ' · phát tượng' : ' · chỉ là khí đi qua'}`}</title>
+                  <title>{`${dayOverlay.label}: phi ${f.type} (${f.star}) → ${chart.palaces[f.to].name}${f.phatTuong ? ' · phát tượng' : ' · chỉ là khí đi qua'}`}</title>
                   <path d={`M ${start.x} ${start.y} Q ${cx} ${cy}, ${end.x} ${end.y}`} fill="none" stroke={color} strokeWidth={f.phatTuong ? 6 : 3.5}
                     strokeDasharray={f.phatTuong ? undefined : '10 7'} strokeLinecap="round" markerEnd={`url(#nh-arrow-${f.type})`} />
                   <rect x={bx - 44} y={by - 15} width={88} height={30} rx={15} fill={theme === 'night' ? '#0A111C' : '#ffffff'} stroke={color} strokeWidth={2.5} />

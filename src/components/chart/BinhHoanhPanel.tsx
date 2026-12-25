@@ -191,7 +191,6 @@ function TuHoaBalanceSection({ chart, lunarYear, lunarMonth, lunarDay, isLeap, d
   chart: NatalChart; lunarYear: number; lunarMonth: number; lunarDay: number; isLeap: boolean; daily?: boolean; monthlyMethod?: MonthlyLimitMethod;
   reviewDate: string; setReviewDate: (value: string) => void; lunarText: string; modeSelect: React.ReactNode; onOverlay?: (overlay: NhatHanOverlay | null) => void;
 }) {
-  const [onChart, setOnChart] = useState(() => { try { return localStorage.getItem('hoai_nguyet_nhat_han_on_chart') !== '0'; } catch { return true; } });
   // Nhật hạn di khí: đủ bốn lớp Hóa khí, cung Nhật hạn đi theo ngày xét hạn.
   const [layers, setLayers] = useState<TransformationLayer[]>(daily ? DAILY_LAYERS : ['NGUYEN_CUC']);
   const [pickedPalace, setFocusPalace] = useState<number | null>(null);
@@ -204,10 +203,10 @@ function TuHoaBalanceSection({ chart, lunarYear, lunarMonth, lunarDay, isLeap, d
   const dayPalace = today?.row.branchIndex ?? null;
   useEffect(() => {
     if (!onOverlay) return;
-    if (!daily || !today || !onChart) { onOverlay(null); return; }
+    if (!daily || !today) { onOverlay(null); return; }
     onOverlay({ dayPalace: today.row.branchIndex, label: `Nhật hạn ${today.row.lunarDay}/${today.row.lunarMonth} âm`,
       flights: today.phiKhi.filter((p) => !p.tuHoa).map((p) => ({ to: p.flight.toPalaceIndex!, type: p.flight.type, star: p.flight.star, phatTuong: p.level !== 'none' })) });
-  }, [onOverlay, daily, today, onChart]);
+  }, [onOverlay, daily, today]);
   useEffect(() => () => onOverlay?.(null), [onOverlay]);
   useEffect(() => { if (daily) setFocusPalace(null); }, [daily, reviewDate]);
   // Nhật hạn di khí: hiện mọi quan hệ của ngày (có cung Nhật hạn hoặc có Hóa di khí); bấm cung để lọc.
@@ -248,10 +247,7 @@ function TuHoaBalanceSection({ chart, lunarYear, lunarMonth, lunarDay, isLeap, d
       <p className="text-sm">Nhật hạn {lunarText}: <strong>{today ? name(today.row.branchIndex) : '—'}</strong>
         {today && ` · ${today.balances.length} quan hệ bình hoành có cung này`}
         {onOverlay && <span className="ml-3 inline-flex items-center gap-2 text-xs">
-          <label className="inline-flex items-center gap-1"><input type="checkbox" checked={onChart} onChange={(e) => {
-            setOnChart(e.target.checked); try { localStorage.setItem('hoai_nguyet_nhat_han_on_chart', e.target.checked ? '1' : '0'); } catch { /* ignore */ }
-          }} />Kẻ phi khí lên lá số</label>
-          {onChart && <button type="button" className="rounded border border-amber-300/60 px-2 py-0.5"
+          {<button type="button" className="rounded border border-amber-300/60 px-2 py-0.5"
             onClick={() => document.querySelector('.palace-grid')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>Xem trên lá số ↓</button>}
         </span>}</p>
       {today && (today.diKhi.length > 0
