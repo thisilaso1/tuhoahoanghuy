@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  analyzeBinhHoanh, dailyBalanceFlow, findTuHoaBalances, HOA_ORIGIN_LABELS, NATURE_LABELS, RELATION_LABELS, TERM_LAYER_LABELS,
+  analyzeBinhHoanh, dailyBalanceFlow, DAILY_LAYERS, findTuHoaBalances, HOA_ORIGIN_LABELS, NATURE_LABELS, RELATION_LABELS, TERM_LAYER_LABELS,
   type BinhHoanhVariable, type HoaTerm, type NatureLevel, type PalaceExpression, type RelationKind,
+  type DailyBalanceDay,
 } from '../../domain/binhHoanh';
 import { LAYER_LABELS, type TransformationLayer } from '../../domain/dailyLimits';
 import { lunarToSolar, solarToLunar } from '../../domain/lunarCalendar';
@@ -189,7 +190,7 @@ function TuHoaBalanceSection({ chart, lunarYear, lunarMonth, lunarDay, isLeap, d
   reviewDate: string; setReviewDate: (value: string) => void; lunarText: string; modeSelect: React.ReactNode;
 }) {
   // Nhật hạn di khí: đủ bốn lớp Hóa khí, cung Nhật hạn đi theo ngày xét hạn.
-  const [layers, setLayers] = useState<TransformationLayer[]>(daily ? ALL_LAYERS : ['NGUYEN_CUC']);
+  const [layers, setLayers] = useState<TransformationLayer[]>(daily ? DAILY_LAYERS : ['NGUYEN_CUC']);
   const [pickedPalace, setFocusPalace] = useState<number | null>(null);
   const [focusTerm, setFocusTerm] = useState<HoaTerm | null>(null);
   const flow = useMemo(() => {
@@ -251,9 +252,11 @@ function TuHoaBalanceSection({ chart, lunarYear, lunarMonth, lunarDay, isLeap, d
               <td className="p-1"><ul className="space-y-0.5">{today.tuong.map((t, i) => <li key={i}><strong>{t.letters}</strong>: {t.text}</li>)}</ul></td>
             </tr></tbody>
           </table></div>
+          <KhuyetKhiTable day={today} name={name} />
           <p className="mt-1 opacity-60">Tượng tóm lược theo giáo trình Đại Hoa (song tượng tr.64–65, đơn tượng không thành vật tr.71). Cần luận thêm theo ý nghĩa cung {name(today.row.branchIndex)}.</p>
         </div>
-        : <p className="text-xs opacity-70">{name(today.row.branchIndex)} không nhận di khí trong tháng này — không phát tượng, không phải ngày ứng.</p>)}
+        : <div className="text-xs"><p className="opacity-70">{name(today.row.branchIndex)} không nhận di khí trong tháng này — không phát tượng, không phải ngày ứng.</p>
+          <KhuyetKhiTable day={today} name={name} /></div>)}
       {flow.diKhi.length > 0 && <details className="text-xs"><summary className="cursor-pointer opacity-80">Các cung bị tác động trong tháng (nhận di khí) và ngày ứng</summary>
         <ul className="mt-1 space-y-0.5">{[...new Set(flow.diKhi.map((t) => t.toPalaceIndex!))].map((palace) => <li key={palace}>
           <strong>{name(palace)}</strong>: {flow.diKhi.filter((t) => t.toPalaceIndex === palace).map((t) => `${t.letter} từ ${name(t.fromPalaceIndex!)}`).join(', ')}
@@ -269,7 +272,7 @@ function TuHoaBalanceSection({ chart, lunarYear, lunarMonth, lunarDay, isLeap, d
             <span key={i} className="rounded-full px-1 text-[9px] font-bold text-slate-950" style={{ background: LETTER_COLORS[t.letter] }}>{t.letter}</span>)}</div>}</button>)}
       </div>
     </>)}
-    <p className="text-xs opacity-75">{daily && 'Nhật hạn dời mỗi ngày một cung (mùng 1 tại cung khởi Nguyệt hạn). Hóa khí cộng đủ Sinh niên, Đại vận, Lưu niên, Nguyệt hạn. Di khí: cung mang Hóa của vận phi Hóa theo can cung sang cung nào thì cung đó nhận di khí (viền nét đứt) — là cung bị tác động; ngày ứng là ngày Nhật hạn rơi vào cung đó (viền đỏ). '}Mỗi cung gồm Sinh Hóa (và lớp đã chọn) cùng Tự Hóa; hai cung có Phi Hóa nối nhau thì cung nhận được cộng Hóa phi nhập.
+    <p className="text-xs opacity-75">{daily && 'Nhật hạn xét trong Nguyệt hạn, chịu tác động của Sinh niên + Lưu niên + Nguyệt hạn (sách: lưu niên là thiên, lưu nguyệt là địa, lưu nhật là nhân; Đại hạn là tùy chọn). Nguyệt hạn di khí: cung đang mang Hóa phi theo can cung sang cung nào thì cung đó nhận di khí (viền nét đứt), là cung bị tác động; ngày ứng là ngày Nhật hạn rơi vào cung đó (viền đỏ). Cung Nhật hạn còn khuyết chữ nào thì nhận khí từ cung phi chữ đó vào, hoặc dị khí: can cung phi chữ đó ra để xem phạm vi. '}Mỗi cung gồm Sinh Hóa (và lớp đã chọn) cùng Tự Hóa; hai cung có Phi Hóa nối nhau thì cung nhận được cộng Hóa phi nhập.
       Vế thiếu Hóa nào sẽ bổ khuyết bằng Phi Hóa xuất cùng loại của chính can cung đó (viền trắng).</p>
 
     <div className="grid gap-3 lg:grid-cols-[480px_1fr]">
@@ -321,5 +324,22 @@ function TuHoaBalanceSection({ chart, lunarYear, lunarMonth, lunarDay, isLeap, d
       </table>
     </div>
   </section>;
+}
+
+function KhuyetKhiTable({ day, name }: { day: DailyBalanceDay; name: (index: number) => string }) {
+  const palace = name(day.row.branchIndex);
+  return <div className="mt-2 text-xs">
+    <strong>Khuyết khí & cân bằng tượng khí tại {palace}</strong>
+    {!day.phapTuong && <span className="ml-2 opacity-80">· không có Tứ Hóa sinh niên lẫn Tự Hóa nên chưa có pháp tượng (sách tr.75)</span>}
+    {!day.khuyet.length ? <p className="opacity-70">Đủ A·B·C·D, không khuyết khí.</p> : <div className="mt-1 overflow-x-auto"><table className="w-full">
+      <thead><tr className="text-left">{['Khuyết', 'Nhận khí từ cung', 'Dị khí (can cung phi ra)', 'Dùng để cân bằng'].map((h) => <th key={h} className="p-1">{h}</th>)}</tr></thead>
+      <tbody>{day.khuyet.map((k) => <tr key={k.letter} className="align-top">
+        <td className="p-1"><span className="rounded-full px-1.5 font-semibold text-slate-950" style={{ background: LETTER_COLORS[k.letter] }}>{k.letter}</span> {k.type}</td>
+        <td className="p-1">{k.nhan.length ? <ul>{k.nhan.map((n, i) => <li key={i}><strong>{name(n.fromPalaceIndex!)}</strong> ({n.star}){n.active ? ' · đang động trong tháng' : ''}</li>)}</ul> : <span className="opacity-60">Không cung nào phi {k.type} vào</span>}</td>
+        <td className="p-1">{k.diKhi ? <>→ <strong>{name(k.diKhi.toPalaceIndex!)}</strong> ({k.diKhi.star}) · phạm vi</> : k.tuHoa ? 'Tự hóa tại cung' : '—'}</td>
+        <td className="p-1">{k.chosen ? k.chosen.description : <span className="opacity-60">Không cân bằng được</span>}</td>
+      </tr>)}</tbody>
+    </table></div>}
+  </div>;
 }
 

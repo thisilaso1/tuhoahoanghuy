@@ -141,7 +141,7 @@ describe('Bình hoành tự nhiên và nhân tạo', async () => {
 });
 
 describe('Nhật hạn di khí', () => {
-  it('moves the Nhật hạn palace one palace a day and keeps the relations that palace joins, with all four Hóa layers', () => {
+  it('moves the Nhật hạn palace one palace a day and keeps the relations that palace joins, with Sinh niên + Lưu niên + Nguyệt hạn', () => {
     const chart = generateNatalChart({ name: 'Test', date: '2000-09-25', time: '10:25', gender: 'Nam', calendar: 'solar', forecastYear: 2026 });
     const { all, days } = dailyBalanceFlow(chart, 2026, 11);
     expect(days.length).toBeGreaterThanOrEqual(29);
@@ -151,8 +151,10 @@ describe('Nhật hạn di khí', () => {
       expect(balances.length).toBe(all.filter((b) => b.left === row.branchIndex || b.right === row.branchIndex).length);
       expect(diKhi.every((t) => t.toPalaceIndex === row.branchIndex)).toBe(true);
     }
-    const origins = new Set(all.flatMap((b) => [...b.leftTerms, ...b.rightTerms]).map((t) => t.origin));
-    expect([...origins].some((o) => o === 'DAI_HAN' || o === 'LUU_NIEN' || o === 'NGUYET_HAN')).toBe(true);
+    const origins = new Set([...all.flatMap((b) => [...b.leftTerms, ...b.rightTerms]), ...days.flatMap((d) => d.khi)].map((t) => t.origin));
+    // Mặc định Sinh niên + Lưu niên + Nguyệt hạn (tam tài của lưu nhật); Đại hạn chỉ khi bật.
+    expect([...origins].some((o) => o === 'LUU_NIEN' || o === 'NGUYET_HAN')).toBe(true);
+    expect(origins.has('DAI_HAN')).toBe(false);
   });
 });
 
@@ -169,10 +171,26 @@ describe('Nhật hạn di khí — cung nhận di khí là cung bị tác độn
     expect(ungDays.every((d) => d.row.branchIndex === idx('Phu Thê'))).toBe(true);
     expect(flow.days.filter((d) => d.row.branchIndex === idx('Thiên Di')).every((d) => !d.diKhi.some((t) => t === ky))).toBe(true);
   });
-  it('chỉ cung mang Hóa vận mới phát di khí; tắt các lớp vận thì không còn di khí', () => {
-    const held = new Set(collectLayeredTransformations(chart, 2026, 11).layers.filter((l) => l.layer !== 'NGUYEN_CUC').map((l) => l.palaceIndex));
+  it('nguồn di khí là cung đang mang Hóa của các lớp đang chọn (mặc định Sinh niên + Lưu niên + Nguyệt hạn)', () => {
+    const held = new Set(collectLayeredTransformations(chart, 2026, 11).layers
+      .filter((l) => ['NGUYEN_CUC', 'LUU_NIEN', 'NGUYET_HAN'].includes(l.layer)).map((l) => l.palaceIndex));
     expect(flow.diKhi.every((t) => held.has(t.fromPalaceIndex!) && t.toPalaceIndex !== t.fromPalaceIndex)).toBe(true);
-    expect(dailyBalanceFlow(chart, 2026, 11, 'tieu_han', ['NGUYEN_CUC']).diKhi).toHaveLength(0);
+    expect(dailyBalanceFlow(chart, 2026, 11, 'tieu_han', []).diKhi).toHaveLength(0);
+    // Sinh niên tự nó cũng động: chỉ bật Sinh Hóa vẫn có di khí từ cung có Hóa sinh niên.
+    expect(dailyBalanceFlow(chart, 2026, 11, 'tieu_han', ['NGUYEN_CUC']).diKhi.length).toBeGreaterThan(0);
+  });
+  it('khuyết khí: chữ thiếu được cân bằng bằng nhận khí hoặc dị khí của chính can cung', () => {
+    for (const day of flow.days) {
+      const have = new Set(day.khi.map((t) => t.type));
+      expect(day.khuyet.map((k) => k.type).every((t) => !have.has(t))).toBe(true);
+      expect(have.size + day.khuyet.length).toBe(4);
+      for (const k of day.khuyet) {
+        expect(k.nhan.every((n) => n.toPalaceIndex === day.row.branchIndex && n.fromPalaceIndex !== day.row.branchIndex && n.type === k.type)).toBe(true);
+        if (k.diKhi) expect([k.diKhi.fromPalaceIndex, k.diKhi.type]).toEqual([day.row.branchIndex, k.type]);
+        const firstActive = k.nhan.find((n) => n.active);
+        expect(k.chosen).toBe(firstActive ?? k.diKhi ?? k.nhan[0] ?? null);
+      }
+    }
   });
   it('Kỵ di khí vào Phu Thê được tính đúng một lần ở vế Phu Thê', () => {
     for (const b of flow.all) {
