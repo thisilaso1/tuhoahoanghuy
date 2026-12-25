@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
-  calculateMonthQi, compareSides, formulaText, palaceQi, scoreQi, type Letter, type QiEvent,
+  calculateMonthQi, compareSides, formulaText, pairQualifies, palaceQi, scoreQi, type Letter, type QiEvent,
 } from './khiHoaNhatHan';
+import { collectLayeredTransformations } from './dailyLimits';
 import { calculateDailyLimits } from './dailyLimits';
 import { generateNatalChart } from './tuViEngine';
 import { findTuHoaBalances } from './binhHoanh';
@@ -88,6 +89,33 @@ describe('Khí hóa Nhật hạn — quy tắc ghi nhận khí', () => {
   });
 });
 
+describe('Khí hóa Nhật hạn — Tam tượng nhất vật (giáo trình Đại Hoa tr.71–72)', () => {
+  const ls = (...xs: Letter[]) => xs.map((letter) => ({ letter }));
+  it('đơn tượng đồng nhất (C = C) không đạt điều kiện ★', () => {
+    const c = compareSides(ls('C'), ls('C'));
+    expect(c.identical).toBe(true);
+    expect(c.tier).toBe('don');
+    expect(pairQualifies(c, 'song')).toBe(false);
+    expect(pairQualifies(c, 'song_or_dong_to')).toBe(false);
+  });
+  it('song tượng đồng nhất đạt "song", chưa đạt "tam"; tam tượng đạt cả hai', () => {
+    const song = compareSides(ls('B', 'C'), ls('C', 'B'));
+    expect([song.tier, pairQualifies(song, 'song'), pairQualifies(song, 'tam')]).toEqual(['song', true, false]);
+    const tam = compareSides(ls('A', 'B', 'C'), ls('C', 'A', 'B'));
+    expect([tam.tier, pairQualifies(tam, 'tam')]).toEqual(['tam', true]);
+  });
+  it('đơn tượng đồng tổ bất đồng cung: A ở vế này, D ở vế kia → song tượng (Lộc theo Kỵ)', () => {
+    const c = compareSides(ls('A'), ls('D'));
+    expect(c.identical).toBe(false);
+    expect(c.dongTo).toEqual(['A ↔ D: Lộc theo Kỵ (Lộc nhân Kỵ quả)']);
+    expect(pairQualifies(c, 'song_or_dong_to')).toBe(true);
+    expect(pairQualifies(c, 'song')).toBe(false);
+    expect(compareSides(ls('B'), ls('C')).dongTo).toHaveLength(1);
+    expect(compareSides(ls('A', 'D'), ls('D')).dongTo).toHaveLength(0); // vế trái đã có cả hai chữ của nhóm
+    expect(compareSides(ls('A'), ls('C')).dongTo).toHaveLength(0); // khác nhóm
+  });
+});
+
 describe('Khí hóa Nhật hạn — tích hợp lá số', () => {
   const chart = generateNatalChart({ name: 'Test', date: '2000-09-25', time: '10:25', gender: 'Nam', calendar: 'solar', forecastYear: 2026 });
 
@@ -105,7 +133,8 @@ describe('Khí hóa Nhật hạn — tích hợp lá số', () => {
 
   it('NH-13: không có lớp phi hóa Nhật hạn riêng; mỗi cung chỉ gồm Sinh niên + Lưu niên + Nguyệt hạn nhập', () => {
     const qi = calculateMonthQi(chart, 2026, 11);
-    expect(new Set(qi.events.map((e) => e.layer))).toEqual(new Set(['SINH_NIEN', 'LUU_NIEN', 'NGUYET_HAN', 'NATAL']));
+    expect(new Set(qi.events.map((e) => e.layer))).toEqual(new Set(['SINH_NIEN', 'DAI_HAN', 'LUU_NIEN', 'NGUYET_HAN', 'NATAL']));
+    expect(qi.days.every((d) => d.dailyEvents.length === 0)).toBe(true); // Lưu nhật mặc định tắt
     const total = qi.palaces.reduce((sum, p) => sum + p.terms.length, 0);
     const flights = qi.events.filter((e) => e.kind === 'FLIGHT').length;
     expect(total).toBe(4 + flights); // Sinh niên + Lưu niên + Nguyệt hạn, mỗi bản ghi đúng một lần
@@ -139,6 +168,29 @@ describe('Khí hóa Nhật hạn — tích hợp lá số', () => {
       .filter((e) => e.sourcePalaceIndex === yearPalace && e.targetPalaceIndex !== yearPalace);
     expect(flights.map((e) => [e.type, e.star, e.targetPalaceIndex])).toEqual(expected.map((e) => [e.type, e.star, e.targetPalaceIndex]));
     expect(flights.every((e) => e.sourcePalaceIndex === yearPalace)).toBe(true);
+  });
+
+  it('Đại hạn nhập = can cung Đại hạn phi Hóa; tắt được', () => {
+    const { decadePalaceIndex } = collectLayeredTransformations(chart, 2026, 11);
+    const qi = calculateMonthQi(chart, 2026, 11);
+    const decade = qi.events.filter((e) => e.layer === 'DAI_HAN');
+    const expected = calculateAllFlyingTransformations(chart, 'kham_thien')
+      .filter((e) => e.sourcePalaceIndex === decadePalaceIndex && e.targetPalaceIndex !== decadePalaceIndex);
+    expect(decade.map((e) => [e.type, e.targetPalaceIndex])).toEqual(expected.map((e) => [e.type, e.targetPalaceIndex]));
+    expect(calculateMonthQi(chart, 2026, 11, 'tieu_han', { includeDecade: false }).events.some((e) => e.layer === 'DAI_HAN')).toBe(false);
+  });
+
+  it('Lưu nhật (bật): can cung Nhật hạn phi đi — là phi xuất của cung Nhật hạn, phi nhập của cung nhận, đổi theo ngày', () => {
+    const qi = calculateMonthQi(chart, 2026, 11, 'tieu_han', { includeDaily: true });
+    for (const day of qi.days.slice(0, 3)) {
+      expect(day.dailyEvents.length).toBeGreaterThan(0);
+      expect(day.dailyEvents.every((e) => e.sourcePalaceIndex === day.row.branchIndex && e.targetPalaceIndex !== day.row.branchIndex)).toBe(true);
+      expect(day.palace.terms.some((t) => t.layer === 'LUU_NHAT')).toBe(false);
+      expect(day.palace.outgoing.filter((t) => t.layer === 'LUU_NHAT')).toHaveLength(day.dailyEvents.length);
+      const target = day.dailyEvents[0].targetPalaceIndex;
+      expect(day.palaces[target].terms.some((t) => t.id === day.dailyEvents[0].id)).toBe(true);
+    }
+    expect(qi.palaces.every((p) => p.terms.every((t) => t.layer !== 'LUU_NHAT'))).toBe(true);
   });
 
   it('regression: bộ nhận diện Bình hoành A·B·C·D và Phi Hóa hiện có không đổi', () => {
