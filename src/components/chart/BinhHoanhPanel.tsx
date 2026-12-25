@@ -5,6 +5,7 @@ import {
   type DailyBalanceDay,
 } from '../../domain/binhHoanh';
 import { LAYER_LABELS, type TransformationLayer } from '../../domain/dailyLimits';
+import { Fold } from '../common/Fold';
 import { lunarToSolar, solarToLunar } from '../../domain/lunarCalendar';
 import type { NatalChart } from '../../domain/types';
 import type { MonthlyLimitMethod } from '../../domain/annualLimits';
@@ -375,21 +376,4 @@ function PhiKhiTable({ day, name }: { day: DailyBalanceDay; name: (index: number
   </Fold>;
 }
 
-/** Khối thu gọn được; nhớ trạng thái mở/đóng theo id trên máy. */
-function Fold({ id, title, info, defaultOpen = false, className = '', children }: {
-  id: string; title: string; info?: string; defaultOpen?: boolean; className?: string; children: React.ReactNode;
-}) {
-  const key = `hoai_nguyet_fold:${id}`;
-  const [open, setOpen] = useState(() => {
-    try { const v = localStorage.getItem(key); return v === null ? defaultOpen : v === '1'; } catch { return defaultOpen; }
-  });
-  return <details className={className} open={open} onToggle={(e) => {
-    const next = (e.currentTarget as HTMLDetailsElement).open;
-    setOpen(next);
-    try { localStorage.setItem(key, next ? '1' : '0'); } catch { /* ignore */ }
-  }}>
-    <summary className="cursor-pointer select-none"><strong>{title}</strong>{info && <span className="ml-2 opacity-75">· {info}</span>}</summary>
-    {children}
-  </details>;
-}
 

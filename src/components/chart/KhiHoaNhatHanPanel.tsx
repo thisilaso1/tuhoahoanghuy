@@ -8,6 +8,7 @@ import {
 import type { MonthlyLimitMethod } from '../../domain/annualLimits';
 import type { NatalChart } from '../../domain/types';
 import { PalaceRing, type Arrow } from './BinhHoanhAnalysis';
+import { Fold } from '../common/Fold';
 
 const LETTER_BG: Record<Letter, string> = { A: '#34c58a', B: '#e7b23c', C: '#3f7fd8', D: '#e2546c' };
 const WEIGHTS_KEY = 'hoai_nguyet_khi_hoa_weights';
@@ -96,15 +97,19 @@ export function KhiHoaNhatHanPanel({ chart, lunarYear, lunarMonth, isLeap, month
   ] : [];
   const field = 'rounded border border-white/20 bg-transparent p-1 text-sm';
 
-  return <section className="chart-workspace-toolbar mb-4 space-y-3 rounded-xl p-3 text-sm" aria-labelledby="khi-hoa-title">
-    <div className="flex flex-wrap items-baseline justify-between gap-2">
-      <h2 id="khi-hoa-title" className="font-semibold">Khí hóa Nhật hạn · tháng {lunarMonth}/{lunarYear} âm ({month.days.length} ngày)</h2>
-      <span className="text-xs opacity-70">Hà Đồ tham chiếu: {LETTERS.map((l) => `${l}=${HA_DO_NUMBERS[l]}`).join(' · ')} (không phải điểm mặc định)</span>
-    </div>
-    <p className="text-xs opacity-75">Khí(cung, ngày) = Sinh niên + Đại hạn nhập + Lưu niên nhập + Nguyệt hạn nhập (mỗi lớp: can của cung hạn đó phi đi){includeDaily ? ' + Lưu nhật nhập (can cung Nhật hạn phi đi)' : ''}.
+  const starDays = month.days.filter((d) => identicalOf(d).length > 0).length;
+  return <section className="chart-workspace-toolbar mb-4 rounded-xl p-3 text-sm" aria-labelledby="khi-hoa-title">
+    <Fold id="khi-hoa-panel" defaultOpen className="space-y-3"
+      title={<h2 id="khi-hoa-title" className="inline font-semibold">Khí hóa Nhật hạn · tháng {lunarMonth}/{lunarYear} âm ({month.days.length} ngày)</h2>}
+      info={`${starDays} ngày đạt ★${selected ? ` · đang xem ${selected.row.lunarDay}/${selected.row.lunarMonth}` : ''}`}>
+    <div className="mt-3 space-y-3">
+    <Fold id="khi-hoa-cach-tinh" className="text-xs" title="Cách tính"
+      info={`Hà Đồ tham chiếu: ${LETTERS.map((l) => `${l}=${HA_DO_NUMBERS[l]}`).join(' · ')} (không phải điểm mặc định)`}>
+    <p className="mt-1 text-xs opacity-75">Khí(cung, ngày) = Sinh niên + Đại hạn nhập + Lưu niên nhập + Nguyệt hạn nhập (mỗi lớp: can của cung hạn đó phi đi){includeDaily ? ' + Lưu nhật nhập (can cung Nhật hạn phi đi)' : ''}.
       Theo Tam tài (giáo trình Đại Hoa): xem tháng thì Đại hạn = thiên, Lưu niên = địa, Nguyệt hạn = nhân; xem ngày thì Lưu nhật là tầng nhân (ứng số).
       Phi hóa chỉ ghi vào cung nhận; phi xuất chỉ để truy vết, không cộng/trừ. Tự Hóa hiển thị riêng (viền nét đứt), chưa định lượng.
       Bình Hoành: so tổ hợp A/B/C/D của cung Nhật hạn với các cung có đường Phi Hóa nối với nó, không so bằng điểm. Đơn tượng không thành vật, nên ★ cần song tượng (≥ 2) trở lên.</p>
+    </Fold>
 
     <div className="flex flex-wrap items-end gap-2">
       {LETTERS.map((l) => <label key={l} className="flex flex-col text-xs">Trọng số {l}
@@ -128,7 +133,8 @@ export function KhiHoaNhatHanPanel({ chart, lunarYear, lunarMonth, isLeap, month
     </div>
     {message && <p role="status" className="opacity-80">{message}</p>}
 
-    <div className="overflow-x-auto">
+    <Fold id="khi-hoa-bang" defaultOpen title="Bảng các ngày trong tháng" info={`${days.length}/${month.days.length} ngày theo bộ lọc · bấm một dòng để xem chi tiết`}>
+    <div className="mt-1 overflow-x-auto">
       <table className="w-full text-xs">
         <thead><tr className="text-left">{['Ngày âm', 'Ngày dương', 'Cung Nhật hạn', 'Sinh niên', ...(includeDecade ? ['Đại hạn nhập'] : []), 'Lưu niên nhập', 'Nguyệt hạn nhập',
           ...(includeDaily ? ['Lưu nhật phi đi'] : []), 'Tự hóa', 'Công thức tổng', 'Điểm', 'Bình Hoành']
@@ -159,13 +165,15 @@ export function KhiHoaNhatHanPanel({ chart, lunarYear, lunarMonth, isLeap, month
         </tbody>
       </table>
     </div>
+    </Fold>
 
     {selected && <div className="space-y-3 rounded border border-amber-300/40 p-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="font-semibold">Ngày {selected.row.lunarDay}/{selected.row.lunarMonth} âm ({selected.row.solarDate.split('-').reverse().join('/')}) · Nhật hạn {name(selected.palace.palaceIndex)}</h3>
         <button type="button" className="rounded border border-amber-300/60 px-3 py-1 text-xs" onClick={() => save(selected)}>Lưu ngày này vào Lịch ứng hạn</button>
       </div>
-      <div className="grid gap-3 lg:grid-cols-[minmax(0,520px)_1fr]">
+      <Fold id="khi-hoa-ngay-nguon" defaultOpen title="Sơ đồ phi hóa & nguồn từng hóa tượng" info={formulaText(selected.palace.terms) || 'không có hóa tượng'}>
+      <div className="mt-2 grid gap-3 lg:grid-cols-[minmax(0,520px)_1fr]">
         <div><PalaceRing chart={chart} title="Phi hóa liên quan cung Nhật hạn" arrows={arrows}
           links={identicalOf(selected).map((p) => ({ a: selected.palace.palaceIndex, b: p.partner, color: '#7dd3a7' }))}
           highlight={[selected.palace.palaceIndex]} />
@@ -181,7 +189,9 @@ export function KhiHoaNhatHanPanel({ chart, lunarYear, lunarMonth, isLeap, month
             <ul className="mt-1 text-xs">{selected.palace.selfHoa.map((t) => <li key={t.id}>{t.letter} · {t.selfDirection === 'LY_TAM' ? 'Ly tâm' : 'Hướng tâm'} — {t.reason}</li>)}</ul></div>}
         </div>
       </div>
-      <div><strong>Đối chiếu Bình Hoành với các cung có đường Phi Hóa nối với {name(selected.palace.palaceIndex)}</strong>
+      </Fold>
+      <Fold id="khi-hoa-ngay-binh-hoanh" title={`Đối chiếu Bình Hoành với các cung có đường Phi Hóa nối với ${name(selected.palace.palaceIndex)}`}
+        info={`${identicalOf(selected).length}/${selected.pairs.length} cặp đạt ★`}>
         <div className="mt-1 overflow-x-auto"><table className="w-full text-xs">
           <thead><tr className="text-left">{['Vế trái', 'Vế phải', 'Đồng tượng', `${name(selected.palace.palaceIndex)} thiếu`, 'Vế phải thiếu', 'Kết quả', 'Đường nối']
             .map((h) => <th key={h} className="p-1">{h}</th>)}</tr></thead>
@@ -196,12 +206,14 @@ export function KhiHoaNhatHanPanel({ chart, lunarYear, lunarMonth, isLeap, month
           </tr>)}</tbody>
         </table></div>
         <p className="text-[11px] opacity-60">Tam tượng nhất vật: đơn tượng không thành vật, song tượng thành vật đối, tam tượng định cát hung; đơn tượng đồng tổ bất đồng cung (A–D, B–C) cũng là song tượng. Đồng nhất là điều kiện đối chiếu cấu trúc trong phần mềm, không tự kết luận mọi điều kiện Bình Hoành cổ truyền đã thỏa; “thiếu” là so với vế đối chiếu, không phải giá trị âm.</p>
-      </div>
-      <div><strong>Khí của 12 cung {includeDaily ? 'trong ngày này' : 'trong tháng'}</strong>
+      </Fold>
+      <Fold id="khi-hoa-ngay-12-cung" title={`Khí của 12 cung ${includeDaily ? 'trong ngày này' : 'trong tháng'}`}>
         <div className="mt-1 grid grid-cols-2 gap-1 text-xs sm:grid-cols-3 lg:grid-cols-6">{selected.palaces.map((p) => <Fragment key={p.palaceIndex}>
           <div className={`rounded border p-1 ${p.palaceIndex === selected.palace.palaceIndex ? 'border-amber-300' : 'border-white/10'}`}>
             <div className="font-semibold">{name(p.palaceIndex)}</div><Chips events={[...p.terms, ...p.selfHoa]} /></div></Fragment>)}</div>
-      </div>
+      </Fold>
     </div>}
+    </div>
+    </Fold>
   </section>;
 }
