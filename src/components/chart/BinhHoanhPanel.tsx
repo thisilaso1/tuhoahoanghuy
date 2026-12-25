@@ -238,8 +238,9 @@ function TuHoaBalanceSection({ chart, lunarYear, lunarMonth, lunarDay, isLeap, d
       <p className="text-sm">Nhật hạn {lunarText}: <strong>{today ? name(today.row.branchIndex) : '—'}</strong>
         {today && ` · ${today.balances.length} quan hệ bình hoành có cung này`}</p>
       {today && (today.diKhi.length > 0
-        ? <div className="rounded border border-rose-300/40 bg-rose-500/10 p-2 text-xs">
-          <strong>Cung nhận khí phát tượng · ngày {today.row.lunarDay}/{today.row.lunarMonth} âm ({today.row.solarDate.split('-').reverse().join('/')})</strong>
+        ? <Fold id="nhan-khi" className="rounded border border-rose-300/40 bg-rose-500/10 p-2 text-xs"
+          title={`Cung nhận khí phát tượng · ngày ${today.row.lunarDay}/${today.row.lunarMonth} âm (${today.row.solarDate.split('-').reverse().join('/')})`}
+          info={`${name(today.row.branchIndex)} nhận ${today.diKhi.length} Hóa di khí · khí ${today.khi.map((t) => t.letter).join('')}`}>
           <div className="mt-1 overflow-x-auto"><table className="w-full">
             <thead><tr className="text-left">{['Cung nhận', 'Hóa nhận', 'Từ cung (vận thể)', 'Khí sau khi nhận', 'Tượng phát'].map((h) => <th key={h} className="p-1">{h}</th>)}</tr></thead>
             <tbody><tr className="align-top">
@@ -252,17 +253,17 @@ function TuHoaBalanceSection({ chart, lunarYear, lunarMonth, lunarDay, isLeap, d
               <td className="p-1"><ul className="space-y-0.5">{today.tuong.map((t, i) => <li key={i}><strong>{t.letters}</strong>: {t.text}</li>)}</ul></td>
             </tr></tbody>
           </table></div>
-          <KhuyetKhiTable day={today} name={name} />
           <p className="mt-1 opacity-60">Tượng tóm lược theo giáo trình Đại Hoa (song tượng tr.64–65, đơn tượng không thành vật tr.71). Cần luận thêm theo ý nghĩa cung {name(today.row.branchIndex)}.</p>
-        </div>
-        : <div className="text-xs"><p className="opacity-70">{name(today.row.branchIndex)} không nhận di khí trong tháng này — không phát tượng, không phải ngày ứng.</p>
-          <KhuyetKhiTable day={today} name={name} /></div>)}
+        </Fold>
+        : <p className="text-xs opacity-70">{name(today.row.branchIndex)} không nhận di khí trong tháng này — không phát tượng, không phải ngày ứng.</p>)}
+      {today && <KhuyetKhiTable day={today} name={name} />}
       {today && <PhiKhiTable day={today} name={name} />}
-      {flow.diKhi.length > 0 && <details className="text-xs"><summary className="cursor-pointer opacity-80">Các cung bị tác động trong tháng (nhận di khí) và ngày ứng</summary>
+      {flow.diKhi.length > 0 && <Fold id="cung-tac-dong" className="text-xs" title="Các cung bị tác động trong tháng (nhận di khí) và ngày ứng"
+        info={`${new Set(flow.diKhi.map((t) => t.toPalaceIndex)).size} cung`}>
         <ul className="mt-1 space-y-0.5">{[...new Set(flow.diKhi.map((t) => t.toPalaceIndex!))].map((palace) => <li key={palace}>
           <strong>{name(palace)}</strong>: {flow.diKhi.filter((t) => t.toPalaceIndex === palace).map((t) => `${t.letter} từ ${name(t.fromPalaceIndex!)}`).join(', ')}
           {' · ứng ngày '}{flow.days.filter((d) => d.row.branchIndex === palace).map((d) => `${d.row.lunarDay}/${d.row.lunarMonth} (${d.row.solarDate.split('-').reverse().slice(0, 2).join('/')})`).join(', ')}</li>)}</ul>
-      </details>}
+      </Fold>}
       <div className="flex flex-wrap gap-1" role="list" aria-label="Nhật hạn trong tháng">
         {flow.days.map(({ row, balances: dayBalances, diKhi: dayDiKhi }) => <button key={row.lunarDay} type="button" role="listitem"
           onClick={() => setReviewDate(row.solarDate)} title={`${row.solarDate.split('-').reverse().join('/')} · ${row.palaceName} · ${dayBalances.length} quan hệ${dayDiKhi.length ? ' · ngày ứng (nhận di khí)' : ''}`}
@@ -273,10 +274,14 @@ function TuHoaBalanceSection({ chart, lunarYear, lunarMonth, lunarDay, isLeap, d
             <span key={i} className="rounded-full px-1 text-[9px] font-bold text-slate-950" style={{ background: LETTER_COLORS[t.letter] }}>{t.letter}</span>)}</div>}</button>)}
       </div>
     </>)}
-    <p className="text-xs opacity-75">{daily && 'Nhật hạn xét trong Nguyệt hạn, chịu tác động của Sinh niên + Đại vận + Lưu niên + Nguyệt hạn (sách: lưu niên là thiên, lưu nguyệt là địa, lưu nhật là nhân; Đại hạn làm trung gian). Nguyệt hạn di khí: cung đang mang Hóa phi theo can cung sang cung nào thì cung đó nhận di khí (viền nét đứt), là cung bị tác động; ngày ứng là ngày Nhật hạn rơi vào cung đó (viền đỏ). Cung Nhật hạn còn khuyết chữ nào thì nhận khí từ cung phi chữ đó vào, hoặc dị khí: can cung phi chữ đó ra để xem phạm vi. '}Mỗi cung gồm Sinh Hóa (và lớp đã chọn) cùng Tự Hóa; hai cung có Phi Hóa nối nhau thì cung nhận được cộng Hóa phi nhập.
+    <Fold id={daily ? 'cach-tinh-nhat-han' : 'cach-tinh-binh-hoanh'} className="text-xs" title="Cách tính" info={daily ? 'Sinh niên + Đại vận + Lưu niên + Nguyệt hạn, di khí, khuyết khí' : 'Sinh Hóa, Tự Hóa, Phi Hóa nhập, bổ khuyết'}>
+    <p className="mt-1 opacity-75">{daily && 'Nhật hạn xét trong Nguyệt hạn, chịu tác động của Sinh niên + Đại vận + Lưu niên + Nguyệt hạn (sách: lưu niên là thiên, lưu nguyệt là địa, lưu nhật là nhân; Đại hạn làm trung gian). Nguyệt hạn di khí: cung đang mang Hóa phi theo can cung sang cung nào thì cung đó nhận di khí (viền nét đứt), là cung bị tác động; ngày ứng là ngày Nhật hạn rơi vào cung đó (viền đỏ). Cung Nhật hạn còn khuyết chữ nào thì nhận khí từ cung phi chữ đó vào, hoặc dị khí: can cung phi chữ đó ra để xem phạm vi. '}Mỗi cung gồm Sinh Hóa (và lớp đã chọn) cùng Tự Hóa; hai cung có Phi Hóa nối nhau thì cung nhận được cộng Hóa phi nhập.
       Vế thiếu Hóa nào sẽ bổ khuyết bằng Phi Hóa xuất cùng loại của chính can cung đó (viền trắng).</p>
+    </Fold>
 
-    <div className="grid gap-3 lg:grid-cols-[480px_1fr]">
+    <Fold id={daily ? 'so-do-nhat-han' : 'so-do-binh-hoanh'} defaultOpen={!daily} className="text-sm"
+      title="Sơ đồ & bảng quan hệ bình hoành" info={`${shown.length} quan hệ${focusPalace !== null ? ` · lọc theo ${name(focusPalace)}` : ''}`}>
+    <div className="mt-2 grid gap-3 lg:grid-cols-[480px_1fr]">
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full max-w-[480px]" role="img" aria-label="Sơ đồ bình hoành theo Tứ Hóa">
         {shown.map((b, i) => { const [x1, y1] = center(b.left); const [x2, y2] = center(b.right);
           return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke={b.completed ? '#f2c66d' : '#7dd3a7'} strokeWidth={2} opacity={0.9} />; })}
@@ -324,14 +329,15 @@ function TuHoaBalanceSection({ chart, lunarYear, lunarMonth, lunarDay, isLeap, d
         </tbody>
       </table>
     </div>
+    </Fold>
   </section>;
 }
 
 function KhuyetKhiTable({ day, name }: { day: DailyBalanceDay; name: (index: number) => string }) {
   const palace = name(day.row.branchIndex);
-  return <div className="mt-2 text-xs">
-    <strong>Khuyết khí & cân bằng tượng khí tại {palace}</strong>
-    {!day.phapTuong && <span className="ml-2 opacity-80">· không có Tứ Hóa sinh niên lẫn Tự Hóa nên chưa có pháp tượng (sách tr.75)</span>}
+  return <Fold id="khuyet-khi" className="rounded border border-sky-300/30 bg-sky-500/5 p-2 text-xs" title={`Khuyết khí & cân bằng tượng khí tại ${palace}`}
+    info={day.khuyet.length ? `khuyết ${day.khuyet.map((k) => k.letter).join(', ')}` : 'đủ A·B·C·D'}>
+    {!day.phapTuong && <p className="mt-1 opacity-80">Không có Tứ Hóa sinh niên lẫn Tự Hóa nên chưa có pháp tượng (sách tr.75).</p>}
     {!day.khuyet.length ? <p className="opacity-70">Đủ A·B·C·D, không khuyết khí.</p> : <div className="mt-1 overflow-x-auto"><table className="w-full">
       <thead><tr className="text-left">{['Khuyết', 'Nhận khí từ cung', 'Dị khí (can cung phi ra)', 'Dùng để cân bằng'].map((h) => <th key={h} className="p-1">{h}</th>)}</tr></thead>
       <tbody>{day.khuyet.map((k) => <tr key={k.letter} className="align-top">
@@ -341,7 +347,7 @@ function KhuyetKhiTable({ day, name }: { day: DailyBalanceDay; name: (index: num
         <td className="p-1">{k.chosen ? k.chosen.description : <span className="opacity-60">Không cân bằng được</span>}</td>
       </tr>)}</tbody>
     </table></div>}
-  </div>;
+  </Fold>;
 }
 
 const PHI_KHI_LEVEL: Record<string, string> = {
@@ -353,9 +359,8 @@ const PHI_KHI_LEVEL: Record<string, string> = {
 function PhiKhiTable({ day, name }: { day: DailyBalanceDay; name: (index: number) => string }) {
   const palace = name(day.row.branchIndex);
   const hits = day.phiKhi.filter((p) => p.level !== 'none').length;
-  return <div className="rounded border border-amber-300/40 bg-amber-500/10 p-2 text-xs">
-    <strong>Nhật hạn phi khí · {palace} ngày {day.row.lunarDay}/{day.row.lunarMonth} âm</strong>
-    <span className="ml-2 opacity-80">{hits} cung phát tượng</span>
+  return <Fold id="phi-khi" className="rounded border border-amber-300/40 bg-amber-500/10 p-2 text-xs"
+    title={`Nhật hạn phi khí · ${palace} ngày ${day.row.lunarDay}/${day.row.lunarMonth} âm`} info={`${hits}/${day.phiKhi.filter((p) => !p.tuHoa).length} cung phát tượng`}>
     <div className="mt-1 overflow-x-auto"><table className="w-full">
       <thead><tr className="text-left">{['Khí phi', 'Cung đích', 'Thể tại cung đích', 'Kết luận', 'Tượng'].map((h) => <th key={h} className="p-1">{h}</th>)}</tr></thead>
       <tbody>{day.phiKhi.map((p, i) => <tr key={i} className={`align-top ${p.level === 'none' ? 'opacity-60' : ''}`}>
@@ -367,6 +372,24 @@ function PhiKhiTable({ day, name }: { day: DailyBalanceDay; name: (index: number
       </tr>)}</tbody>
     </table></div>
     <p className="mt-1 opacity-60">Theo giáo trình Đại Hoa tr.58–60: khí phi là động, Hóa tại cung đích là tĩnh; động gặp tĩnh mới sinh hiện tượng. Hóa sinh niên mạnh hơn Hóa vận.</p>
-  </div>;
+  </Fold>;
+}
+
+/** Khối thu gọn được; nhớ trạng thái mở/đóng theo id trên máy. */
+function Fold({ id, title, info, defaultOpen = false, className = '', children }: {
+  id: string; title: string; info?: string; defaultOpen?: boolean; className?: string; children: React.ReactNode;
+}) {
+  const key = `hoai_nguyet_fold:${id}`;
+  const [open, setOpen] = useState(() => {
+    try { const v = localStorage.getItem(key); return v === null ? defaultOpen : v === '1'; } catch { return defaultOpen; }
+  });
+  return <details className={className} open={open} onToggle={(e) => {
+    const next = (e.currentTarget as HTMLDetailsElement).open;
+    setOpen(next);
+    try { localStorage.setItem(key, next ? '1' : '0'); } catch { /* ignore */ }
+  }}>
+    <summary className="cursor-pointer select-none"><strong>{title}</strong>{info && <span className="ml-2 opacity-75">· {info}</span>}</summary>
+    {children}
+  </details>;
 }
 
