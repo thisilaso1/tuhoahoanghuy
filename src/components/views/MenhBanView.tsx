@@ -180,7 +180,13 @@ export const MenhBanView: React.FC = () => {
 
   return (
     <div className="chart-workspace mx-auto max-w-7xl px-3 py-6 sm:px-6">
-      <ActiveChartForm chart={activeChart} onSubmit={input => createChart(input, school)} />
+      <ActiveChartForm chart={activeChart} lunarMonth={selectedLunarMonth} onSubmit={async (input, month) => {
+        await createChart(input, school);
+        // An lại Tứ Hóa theo tháng đã chọn: đổi tháng Nguyệt hạn và bật lớp Phi Hóa Nguyệt hạn trên lá số.
+        setSelectedLunarMonth(month);
+        setLeapMonthYear(undefined);
+        setLayers((prev) => ({ ...prev, showMonthlyPhiHoa: true }));
+      }} />
       {/* Chart Workspace Toolbar */}
       <div className="chart-workspace-toolbar mb-4 flex flex-col gap-3 rounded-2xl p-3 shadow-xl backdrop-blur-md">
         {/* Action Buttons & Layer Controls */}
