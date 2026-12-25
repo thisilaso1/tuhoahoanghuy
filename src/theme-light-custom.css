@@ -1,0 +1,67 @@
+/* Chế độ sáng: chỉnh tay cho CSS riêng của dự án (styles.css). Lớp đè class Tailwind nằm ở theme-light.css (tự sinh). */
+
+/* ===== Trang đọc sách: dùng cho cả hai chế độ ===== */
+.book-page { background: #1a1410; color: #e9dfc8; border: 1px solid rgba(198, 164, 106, .25); box-shadow: 0 20px 50px rgba(0, 0, 0, .35); }
+.book-heading, .book-title { color: #e8cf98; }
+.book-muted { color: #9c8f7a; }
+.book-toc { background: rgba(12, 18, 28, .85); border: 1px solid rgba(198, 164, 106, .2); }
+.book-toc-item { color: #c9bea7; }
+.book-toc-item:hover { background: rgba(198, 164, 106, .12); color: #f0dfb8; }
+.book-toc-active { background: rgba(198, 164, 106, .22); color: #f4e3bb; }
+.book-btn { border: 1px solid rgba(198, 164, 106, .35); border-radius: 8px; padding: 6px 10px; color: #e6cf9c; background: rgba(12, 18, 28, .6); }
+.book-btn:hover:not(:disabled) { background: rgba(198, 164, 106, .15); }
+.book-input { border: 1px solid rgba(198, 164, 106, .35); border-radius: 6px; padding: 4px; background: transparent; color: inherit; }
+html[data-theme="light"] .book-page { background: #fbf6ea; color: #2c241a; border-color: #dccdaf; box-shadow: 0 16px 40px rgba(90, 70, 40, .14); }
+html[data-theme="light"] .book-heading, html[data-theme="light"] .book-title { color: #7a4f12; }
+html[data-theme="light"] .book-muted { color: #8a7a64; }
+html[data-theme="light"] .book-toc { background: #fffdf7; border-color: #e0d3b8; }
+html[data-theme="light"] .book-toc-item { color: #4a3f31; }
+html[data-theme="light"] .book-toc-item:hover { background: #f3e9d4; color: #2c241a; }
+html[data-theme="light"] .book-toc-active { background: #ecdcb8; color: #4a2f08; }
+html[data-theme="light"] .book-btn { border-color: #d6c39c; color: #7a4f12; background: #fffdf7; }
+html[data-theme="light"] .book-btn:hover:not(:disabled) { background: #f3e9d4; }
+html[data-theme="light"] .book-input { border-color: #d6c39c; }
+
+/* ===== Nền và chữ chung ===== */
+html[data-theme="light"], html[data-theme="light"] body { background-color: #f6f1e7; color: #2c241a; }
+html[data-theme="light"] body::before { filter: brightness(1.15) contrast(.9) saturate(.6) sepia(.25); opacity: .22; }
+html[data-theme="light"] body::after {
+  background: radial-gradient(ellipse at 22% 18%, rgba(255, 255, 255, .6) 0%, transparent 55%),
+    linear-gradient(180deg, rgba(250, 246, 237, .9) 0%, rgba(246, 241, 231, .93) 50%, rgba(240, 233, 219, .96) 100%);
+}
+html[data-theme="light"] h1, html[data-theme="light"] h2, html[data-theme="light"] h3, html[data-theme="light"] h4,
+html[data-theme="light"] .font-serif { color: #2b2116; }
+html[data-theme="light"] ::selection { background: #f1d9a6; color: #2b2116; }
+html[data-theme="light"] input, html[data-theme="light"] select, html[data-theme="light"] textarea { color-scheme: light; }
+html[data-theme="light"] select option { background: #fffdf8; color: #2c241a; }
+
+/* Công tắc giao diện */
+html[data-theme="light"] .theme-toggle { background: #fffdf8; border-color: #d9c9a8; }
+html[data-theme="light"] .theme-toggle-on { background: #b7832b !important; color: #fffdf8 !important; }
+
+/* Nội dung soạn thảo luận đoán */
+html[data-theme="light"] .rich-content { color: #2c241a; }
+
+/* ===== Trang chủ ===== */
+/* Phần trời (hero) tự đổi ngày/đêm theo giờ thật nên giữ màu gốc; chỉ phần dưới chuyển sang giấy sáng. */
+html[data-theme="light"] .landing-hero h1 { color: #f5f8fc; }
+html[data-theme="light"] .landing-page { --landing-ink: #2b2116; --landing-muted: rgba(70, 58, 42, .75); background: #f6f1e7; }
+html[data-theme="light"] .landing-section-heading > span { color: #8a6a35; }
+html[data-theme="light"] .landing-section-heading h2 { color: #2b2116; }
+html[data-theme="light"] .landing-feature { border-color: #e0d0ae; background: linear-gradient(100deg, #fffdf8, #f8f1e2); box-shadow: 0 6px 20px rgba(90, 70, 40, .08); }
+html[data-theme="light"] .landing-feature:hover { border-color: #c9a565; background: linear-gradient(100deg, #fffaf0, #f4ead4); }
+html[data-theme="light"] .landing-feature.feature-developing { border-color: #e3d8c4; background: linear-gradient(140deg, #faf6ee, #f2ebde); }
+html[data-theme="light"] .landing-feature.feature-primary { border-color: #c9a565; background: linear-gradient(100deg, #f6e3bb, #fffaf0 78%); }
+html[data-theme="light"] .feature-number { color: #a07a3a; }
+html[data-theme="light"] .feature-icon { border-color: #dcc595; color: #8a5f1c; background: #fbf1dc; }
+html[data-theme="light"] .feature-copy h3 { color: #2b2116; }
+html[data-theme="light"] .feature-copy p { color: rgba(60, 48, 34, .78); }
+html[data-theme="light"] .feature-status { border-color: #d8cbb2; color: #6f6250; background: #f3ecdf; }
+html[data-theme="light"] .feature-action { color: #8a5f1c; }
+html[data-theme="light"] .feature-developing .feature-action { color: #8b7e6c; }
+html[data-theme="light"] .landing-footnote { color: rgba(80, 66, 48, .6); }
+/* Khung thơ đêm mưa là tranh cảnh: giữ màu gốc ở cả hai chế độ. */
+html[data-theme="light"] .home-poem-heading h2 { color: #f0e8d8; }
+html[data-theme="light"] .home-poem-translation h3 { color: #d7bb87; }
+/* Ấn triện chu sa: chữ đỏ đậm trên nền giấy */
+html[data-theme="light"] .seal-stamp { color: #a3283a; background: rgba(168, 50, 64, .08); text-shadow: none; box-shadow: none; }

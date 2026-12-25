@@ -3,6 +3,7 @@ import { useApp, AppRoute } from '../../context/AppContext';
 import { AccountLogin } from './AccountLogin';
 import { SealStamp } from '../common/SealStamp';
 import { Avatar } from '../common/Avatar';
+import { ThemeToggle } from '../common/ThemeToggle';
 import {
   Compass,
   Sparkles,
@@ -116,6 +117,8 @@ export const Header: React.FC = () => {
           >
             <Settings size={16} />
           </button>}
+
+          <ThemeToggle />
 
           {/* Traditional Seal Stamp */}
           <div className="hidden sm:block">

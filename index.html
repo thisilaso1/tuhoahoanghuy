@@ -4,6 +4,10 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#101A29" />
+    <script>
+      // Áp chế độ Sáng/Tối trước khi vẽ trang để không bị nháy màu.
+      try { var t = localStorage.getItem('hoai_nguyet_theme'); if (t === 'light') { document.documentElement.dataset.theme = 'light'; document.documentElement.style.colorScheme = 'light'; document.querySelector('meta[name="theme-color"]').setAttribute('content', '#f6f1e7'); } } catch (e) {}
+    </script>
     <meta name="description" content="Hoài Nguyệt Các (懷月閣) — Chiêm nghiệm thiên mệnh, thấu hiểu nhân duyên. Nơi cổ học phương Đông hội ngộ trí tuệ nhân tạo thế hệ 2026." />
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%23C6A46A'/><path d='M50 5C74.85 5 95 25.15 95 50C95 74.85 74.85 95 50 95C62 80 66 65 66 50C66 35 62 20 50 5Z' fill='%23101A29'/></svg>" />
     <link rel="preconnect" href="https://fonts.googleapis.com">

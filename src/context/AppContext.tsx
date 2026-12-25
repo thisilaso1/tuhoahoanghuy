@@ -23,7 +23,8 @@ export type AppRoute =
   | '/lich-ung-han'
   | '/nhat-han'
   | '/gieo-que'
-  | '/dien-dan';
+  | '/dien-dan'
+  | '/doc-sach';
 
 export interface PersonalNote {
   id: string;

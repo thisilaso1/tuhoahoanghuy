@@ -1,0 +1,253 @@
+/* TỰ SINH bởi scripts/gen-light-theme.mjs từ src/styles.css — không sửa tay. */
+html[data-theme="light"] .font-serif { color: rgb(35 28 20); }
+html[data-theme="light"] ::-webkit-scrollbar-track { background: rgb(251 247 237 / 0.95); }
+html[data-theme="light"] .palace-grid { border: 1px solid rgb(130 100 55 / 0.67); }
+html[data-theme="light"] .palace-cell { background: linear-gradient(155deg, rgb(249 243 233 / 0.94) 0%, rgb(249 244 233 / 0.95) 100%); }
+html[data-theme="light"] .palace-cell:hover, html[data-theme="light"] .palace-cell.focused { background: linear-gradient(155deg, rgb(244 237 224 / 0.96) 0%, rgb(246 240 228 / 0.97) 100%); }
+html[data-theme="light"] .center-chamber { background: radial-gradient(circle at center, rgb(246 239 227 / 0.75) 0%, rgb(250 245 235 / 0.98) 85%); border: 1px solid rgb(130 100 55 / 0.53); }
+html[data-theme="light"] .landing-page { background: rgb(249 244 234); }
+html[data-theme="light"] .landing-section-heading > span { color: rgb(44 36 27); }
+html[data-theme="light"] .landing-section-heading h2 { color: rgb(37 30 21); }
+html[data-theme="light"] .landing-feature { border: 1px solid rgb(130 100 55 / 0.37); background: linear-gradient(100deg, rgb(246 240 228 / 0.92), rgb(249 244 233 / 0.84)); }
+html[data-theme="light"] .landing-feature:hover { border-color: rgb(130 100 55 / 0.8); background: linear-gradient(100deg, rgb(243 235 221 / 0.98), rgb(248 242 231 / 0.94)); }
+html[data-theme="light"] .landing-feature.feature-developing { border-color: rgb(130 100 55 / 0.3); background: linear-gradient(140deg, rgb(246 240 227 / 0.88), rgb(249 244 233 / 0.92)); }
+html[data-theme="light"] .landing-feature.feature-developing:hover { border-color: rgb(130 100 55 / 0.47); background: linear-gradient(140deg, rgb(244 237 224 / 0.94), rgb(248 243 232 / 0.96)); }
+html[data-theme="light"] .landing-feature.feature-primary { border-color: rgb(130 100 55 / 0.83); background: linear-gradient(100deg, rgb(240 231 215 / 0.68), rgb(248 242 230 / 0.96) 78%); }
+html[data-theme="light"] .feature-number { color: rgb(120 78 24 / 0.72); }
+html[data-theme="light"] .feature-icon { border: 1px solid rgb(130 100 55 / 0.47); color: rgb(118 76 23); }
+html[data-theme="light"] .feature-copy h3 { color: rgb(113 72 21); }
+html[data-theme="light"] .feature-status { border: 1px solid rgb(130 100 55 / 0.38); color: rgb(44 37 28); }
+html[data-theme="light"] .feature-developing .feature-action { color: rgb(46 38 29); }
+html[data-theme="light"] .feature-copy p { color: rgb(40 32 24 / 0.72); }
+html[data-theme="light"] .feature-action { color: rgb(119 77 23); }
+html[data-theme="light"] .landing-footnote { color: rgb(117 75 23 / 0.48); }
+html[data-theme="light"] .scroll-nav-grid { border: 1px solid rgb(130 100 55 / 0.52); background: rgb(250 245 234 / 0.96); }
+html[data-theme="light"] .scroll-nav-items > button { color: rgb(40 33 24); background: rgb(90 70 40 / 0.03); }
+html[data-theme="light"] .scroll-nav-items > button > span { border: 1px solid rgb(130 100 55 / 0.39); color: rgb(38 31 23); background: rgb(90 70 40 / 0.07); }
+html[data-theme="light"] .scroll-nav-items > button:hover, html[data-theme="light"] .scroll-nav-items > button.active { border-color: rgb(130 100 55 / 0.7); color: rgb(36 29 21); background: rgb(90 70 40 / 0.09); }
+html[data-theme="light"] .prose-scholarly h3 { border-bottom: 1px solid rgb(130 100 55 / 0.34); }
+html[data-theme="light"] .chart-create-page { color: rgb(37 29 21); background: radial-gradient(ellipse at 50% 0%, rgb(243 236 223) 0%, rgb(249 243 233) 47%, rgb(250 246 236) 100%); }
+html[data-theme="light"] .chart-create-kicker { color: rgb(42 35 26); }
+html[data-theme="light"] .chart-create-kicker svg { color: rgb(39 32 23); }
+html[data-theme="light"] .chart-create-kicker i { color: rgb(49 41 31); }
+html[data-theme="light"] .chart-create-title { color: rgb(36 29 21); }
+html[data-theme="light"] .chart-create-intro { color: rgb(39 32 24 / 0.78); }
+html[data-theme="light"] .chart-create-ornament { color: rgb(44 36 27); }
+html[data-theme="light"] .chart-create-form, html[data-theme="light"] .chart-create-preview, html[data-theme="light"] .chart-create-result-hint { border: 1px solid rgb(130 100 55 / 0.34); background: linear-gradient(145deg, rgb(246 240 227 / 0.87), rgb(249 244 234 / 0.9)); }
+html[data-theme="light"] .chart-form-heading { border-bottom: 1px solid rgb(130 100 55 / 0.26); }
+html[data-theme="light"] .chart-form-icon, html[data-theme="light"] .chart-preview-icon { border: 1px solid rgb(130 100 55 / 0.39); color: rgb(41 33 24); }
+html[data-theme="light"] .chart-form-heading h2, html[data-theme="light"] .chart-create-result-hint h2 { color: rgb(37 29 21); }
+html[data-theme="light"] .chart-section-kicker { color: rgb(46 38 29); }
+html[data-theme="light"] .chart-form-step { color: rgb(48 40 31); }
+html[data-theme="light"] .chart-create-form label { color: rgb(42 34 25); }
+html[data-theme="light"] .chart-create-form input:not([type=checkbox]), html[data-theme="light"] .chart-create-form select, html[data-theme="light"] .chart-create-form textarea { border: 1px solid rgb(130 100 55 / 0.39); background-color: rgb(251 246 236 / 0.68); color: rgb(36 29 21); }
+html[data-theme="light"] .chart-create-form input:focus, html[data-theme="light"] .chart-create-form select:focus, html[data-theme="light"] .chart-create-form textarea:focus { border-color: rgb(130 100 55); background-color: rgb(248 243 232 / 0.95); }
+html[data-theme="light"] .chart-create-form input::placeholder, html[data-theme="light"] .chart-create-form textarea::placeholder { color: rgb(50 42 32); }
+html[data-theme="light"] .chart-create-form > div.grid > div > div.grid { border-color: rgb(130 100 55 / 0.39); background: rgb(251 246 236 / 0.68); }
+html[data-theme="light"] .chart-create-form > div.grid > div > div.grid button { color: rgb(44 36 27); }
+html[data-theme="light"] .chart-create-submit { border: 1px solid rgb(130 100 55); }
+html[data-theme="light"] .chart-create-submit:focus-visible { outline: 2px solid rgb(130 100 55); }
+html[data-theme="light"] .chart-create-form-footnote { color: rgb(50 42 32); }
+html[data-theme="light"] .chart-create-preview { color: rgb(38 31 23); }
+html[data-theme="light"] .chart-preview-title { color: rgb(37 30 21); }
+html[data-theme="light"] .chart-preview-caption { color: rgb(48 40 30); }
+html[data-theme="light"] .chart-create-preview .mt-3 > div { border-color: rgb(130 100 55 / 0.24); }
+html[data-theme="light"] .chart-create-preview .mt-3 > div > span:first-child { color: rgb(47 39 30); }
+html[data-theme="light"] .chart-create-preview .text-amber-300 { color: rgb(41 33 25); }
+html[data-theme="light"] .chart-create-preview .text-emerald-300 { color: rgb(44 37 28); }
+html[data-theme="light"] .chart-preview-note { border: 1px solid rgb(130 100 55 / 0.28); color: rgb(43 35 26); }
+html[data-theme="light"] .chart-preview-note svg { color: rgb(42 35 26); }
+html[data-theme="light"] .chart-create-result-hint p { color: rgb(48 40 30); }
+html[data-theme="light"] .chart-result-mark { border: 1px solid rgb(130 100 55 / 0.39); color: rgb(39 32 23 / 0.72); }
+html[data-theme="light"] .qi-graph-panel { border: 1px solid rgb(130 100 55 / 0.34); color: rgb(38 31 23); background: radial-gradient(ellipse at 80% 0%, rgba(106, 142, 171, .11), transparent 38%), linear-gradient(145deg, rgb(247 241 229 / 0.97), rgb(250 246 236 / 0.98)); }
+html[data-theme="light"] .qi-graph-heading { border-bottom: 1px solid rgb(130 100 55 / 0.26); }
+html[data-theme="light"] .qi-kicker { color: rgb(47 39 30); }
+html[data-theme="light"] .qi-graph-heading h2 { color: rgb(37 30 21); }
+html[data-theme="light"] .qi-graph-heading p { color: rgb(48 40 30); }
+html[data-theme="light"] .qi-graph-count { border: 1px solid rgb(130 100 55 / 0.26); color: rgb(48 40 30); }
+html[data-theme="light"] .qi-graph-count strong { color: rgb(38 30 22); }
+html[data-theme="light"] .qi-mode-switch { border: 1px solid rgb(130 100 55 / 0.24); background: rgb(252 248 239 / 0.55); }
+html[data-theme="light"] .qi-mode-switch button { color: rgb(47 39 30); }
+html[data-theme="light"] .qi-control-side label { color: rgb(48 40 30); }
+html[data-theme="light"] .qi-control-side select { border: 1px solid rgb(130 100 55 / 0.33); color: rgb(41 33 25); background: rgb(247 241 229); }
+html[data-theme="light"] .qi-play-button, html[data-theme="light"] .qi-icon-button { border: 1px solid rgb(130 100 55 / 0.3); color: rgb(43 35 26); }
+html[data-theme="light"] .qi-play-button.active { color: rgb(37 30 22); border-color: rgb(130 100 55 / 0.65); }
+html[data-theme="light"] .qi-palace-selector { border-top: 1px solid rgb(130 100 55 / 0.21); border-bottom: 1px solid rgb(130 100 55 / 0.21); }
+html[data-theme="light"] .qi-palace-selector > span { color: rgb(44 36 27); }
+html[data-theme="light"] .qi-palace-selector button { border: 1px solid rgb(130 100 55 / 0.26); color: rgb(48 40 30); background: rgb(252 248 239 / 0.35); }
+html[data-theme="light"] .qi-palace-selector button.selected { border-color: rgb(130 100 55 / 0.63); color: rgb(38 31 23); }
+html[data-theme="light"] .qi-palace-selector button.auto-expanded { border-color: rgb(130 100 55 / 0.55); color: rgb(42 34 26); }
+html[data-theme="light"] .qi-palace-selector small { color: rgb(52 44 34); }
+html[data-theme="light"] .qi-analysis-summary span { border: 1px solid rgb(130 100 55 / 0.24); color: rgb(46 38 29); }
+html[data-theme="light"] .qi-cycle-card { border: 1px solid rgb(130 100 55 / 0.33); background: radial-gradient(ellipse at 50% 30%, rgba(107,146,177,.095), transparent 56%), rgb(252 248 239 / 0.36); }
+html[data-theme="light"] .qi-cycle-title h3 { color: rgb(37 30 22); }
+html[data-theme="light"] .qi-cycle-count { border: 1px solid rgb(130 100 55 / 0.29); color: rgb(48 39 30); }
+html[data-theme="light"] .qi-cycle-frame { stroke: rgb(43 35 26 / 0.72); }
+html[data-theme="light"] .qi-loc { color: rgb(46 38 29); fill: rgb(46 38 29); }
+html[data-theme="light"] .qi-quyen { color: rgb(120 77 24); fill: rgb(120 77 24); }
+html[data-theme="light"] .qi-khoa { color: rgb(48 40 30); fill: rgb(48 40 30); }
+html[data-theme="light"] .qi-ky { color: rgb(126 82 26); fill: rgb(126 82 26); }
+html[data-theme="light"] .qi-cycle-node { border: 1px solid rgb(130 100 55 / 0.48); color: rgb(38 31 22); background: linear-gradient(140deg, rgb(241 233 218 / 0.97), rgb(248 242 231 / 0.98)); }
+html[data-theme="light"] .qi-cycle-node small { color: rgb(123 80 25); }
+html[data-theme="light"] .qi-cycle-meta { border-top: 1px solid rgb(130 100 55 / 0.21); color: rgb(45 37 28); }
+html[data-theme="light"] .qi-cycle-meta span:last-child { color: rgb(40 33 24); }
+html[data-theme="light"] .qi-cycle-branches { color: rgb(46 38 29); }
+html[data-theme="light"] .qi-cycle-branches button { border: 1px solid rgb(130 100 55 / 0.28); color: rgb(44 36 27); }
+html[data-theme="light"] .qi-flow-list h3 { color: rgb(43 35 26); }
+html[data-theme="light"] .qi-flow-row { border: 1px solid rgb(130 100 55 / 0.21); color: rgb(44 37 27); background: rgb(252 248 240 / 0.34); }
+html[data-theme="light"] .qi-flow-palace { color: rgb(38 31 22); }
+html[data-theme="light"] .qi-flow-arrow { color: rgb(52 43 33); }
+html[data-theme="light"] .qi-flow-row small { color: rgb(50 42 32); }
+html[data-theme="light"] .qi-flow-row em { color: rgb(42 34 26); }
+html[data-theme="light"] .qi-dissipation-row { border-color: rgb(130 100 55 / 0.33); background: rgb(239 230 214 / 0.09); }
+html[data-theme="light"] .qi-dissipation-row > svg, html[data-theme="light"] .qi-dissipation-label { color: rgb(123 80 25); }
+html[data-theme="light"] .qi-empty { color: rgb(48 40 30); }
+html[data-theme="light"] .qi-truncated-note { color: rgb(119 77 23); }
+html[data-theme="light"] .chart-workspace { color: rgb(37 30 22); }
+html[data-theme="light"] .chart-workspace-toolbar { border: 1px solid rgb(130 100 55 / 0.34); background: linear-gradient(145deg, rgb(246 240 227 / 0.96), rgb(249 244 234 / 0.96)); }
+html[data-theme="light"] .chart-workspace-title { color: rgb(36 29 21); }
+html[data-theme="light"] .chart-school-switch { color: rgb(41 33 25); }
+html[data-theme="light"] .chart-school-picker button.maintenance-option { color: rgb(48 40 30); }
+html[data-theme="light"] .chart-school-picker button.maintenance-option small { border: 1px solid rgb(130 100 55 / 0.41); color: rgb(119 77 23); }
+html[data-theme="light"] .chart-school-picker button small { border: 1px solid rgb(130 100 55 / 0.41); color: rgb(43 35 26); }
+html[data-theme="light"] .chart-age-toggle { border: 1px solid rgb(130 100 55 / 0.47); color: rgb(45 37 28); background: rgb(248 243 232 / 0.72); }
+html[data-theme="light"] .chart-age-toggle.active { border-color: rgb(130 100 55 / 0.73); color: rgb(39 32 24); background: rgb(243 235 221 / 0.55); }
+html[data-theme="light"] .chart-age-options { border: 1px solid rgb(130 100 55 / 0.41); background: rgb(249 244 234 / 0.68); }
+html[data-theme="light"] .chart-age-options > label:not(.chart-age-nearest) { color: rgb(48 40 30); }
+html[data-theme="light"] .chart-age-options select, html[data-theme="light"] .chart-age-options input[type="number"] { border: 1px solid rgb(130 100 55 / 0.53); color: rgb(38 31 22); background: rgb(249 244 233); }
+html[data-theme="light"] .chart-age-options .chart-age-nearest { color: rgb(41 33 25); }
+html[data-theme="light"] .chart-view-period-picker select { border: 1px solid rgb(130 100 55 / 0.39); color: rgb(38 30 22); background: rgb(247 241 229); }
+html[data-theme="light"] .chart-limit-number input { border: 1px solid rgb(130 100 55 / 0.39); color: rgb(38 30 22); background: rgb(247 241 229); }
+html[data-theme="light"] .chart-limit-number small { color: rgb(121 78 24); }
+html[data-theme="light"] .chart-export-frame.chart-school-nam-phai .nam-phai-relation-line.tam-hop { stroke: rgb(50 42 32); }
+html[data-theme="light"] .chart-export-frame.chart-school-nam-phai .nam-phai-relation-line.tam-hop-bridge { stroke: rgb(50 42 32); }
+html[data-theme="light"] .chart-export-frame.chart-school-nam-phai .nam-phai-relation-line.giap-cung { stroke: rgb(130 85 27); }
+html[data-theme="light"] .single-qi-panel { border: 1px solid rgb(130 100 55 / 0.34); color: rgb(38 31 23); background: radial-gradient(ellipse at 80% 0%, rgba(117,154,183,.1), transparent 40%), linear-gradient(145deg, rgb(247 241 229 / 0.97), rgb(250 246 236 / 0.98)); }
+html[data-theme="light"] .single-qi-heading h2 { color: rgb(36 29 21); }
+html[data-theme="light"] .single-qi-heading h2 small { color: rgb(43 36 27); }
+html[data-theme="light"] .single-qi-heading p { color: rgb(48 40 30); }
+html[data-theme="light"] .single-qi-total { border: 1px solid rgb(130 100 55 / 0.3); color: rgb(45 37 28); }
+html[data-theme="light"] .single-qi-tabs button { border: 1px solid rgb(130 100 55 / 0.26); color: rgb(45 37 28); background: rgb(252 248 239 / 0.48); }
+html[data-theme="light"] .single-qi-tabs button.active { background: color-mix(in srgb, var(--single-qi-color) 10%, rgb(252 248 239 / 0.6)); }
+html[data-theme="light"] .single-qi-diagram { border: 1px solid rgb(130 100 55 / 0.25); background: radial-gradient(ellipse at center, rgba(118,157,185,.08), transparent 62%), rgb(252 248 239 / 0.38); }
+html[data-theme="light"] .single-qi-node { border: 1px solid rgb(130 100 55 / 0.41); background: linear-gradient(145deg, rgb(242 235 220 / 0.97), rgb(249 243 233 / 0.98)); }
+html[data-theme="light"] .single-qi-node > span { color: rgb(49 41 31); }
+html[data-theme="light"] .single-qi-node strong { color: rgb(38 30 22); }
+html[data-theme="light"] .single-qi-node small { color: rgb(48 40 30); }
+html[data-theme="light"] .single-qi-node.exit { background: color-mix(in srgb, var(--single-qi-color) 6%, rgb(249 244 234 / 0.9)); }
+html[data-theme="light"] .single-qi-connection > svg, html[data-theme="light"] .single-qi-connection > span, html[data-theme="light"] .single-qi-connection > strong { background: rgb(249 243 233); }
+html[data-theme="light"] .single-qi-carrier { color: rgb(38 30 22); }
+html[data-theme="light"] .single-qi-flow-caption { color: rgb(47 39 29); }
+html[data-theme="light"] .single-qi-description { color: rgb(50 41 32); }
+html[data-theme="light"] .qi-zoom-controls { border: 1px solid rgb(130 100 55 / 0.24); color: rgb(46 38 29); }
+html[data-theme="light"] .qi-pattern-chip { border-color: rgb(130 100 55 / 0.33) !important; color: rgb(41 33 25) !important; }
+html[data-theme="light"] .qi-cycles-section-heading h3 { color: rgb(41 33 24); }
+html[data-theme="light"] .qi-cycles-section-heading button { border: 1px solid rgb(130 100 55 / 0.34); color: rgb(41 33 25); }
+html[data-theme="light"] .qi-network-stage { border: 1px solid rgb(130 100 55 / 0.3); background: radial-gradient(ellipse at 50% 48%, rgba(86,133,170,.12), transparent 58%), rgb(252 248 239 / 0.47); }
+html[data-theme="light"] .qi-network-edge.qi-loc { stroke: rgb(46 38 29); }
+html[data-theme="light"] .qi-network-edge.qi-quyen { stroke: rgb(120 77 24); }
+html[data-theme="light"] .qi-network-edge.qi-khoa { stroke: rgb(48 40 30); }
+html[data-theme="light"] .qi-network-edge.qi-ky { stroke: rgb(126 82 26); }
+html[data-theme="light"] .qi-network-edge-label.qi-loc { fill: rgb(43 35 26); }
+html[data-theme="light"] .qi-network-edge-label.qi-quyen { fill: rgb(117 75 23); }
+html[data-theme="light"] .qi-network-edge-label.qi-khoa { fill: rgb(44 36 27); }
+html[data-theme="light"] .qi-network-edge-label.qi-ky { fill: rgb(122 79 25); }
+html[data-theme="light"] .qi-network-node rect { stroke: rgb(42 35 26 / 0.72); }
+html[data-theme="light"] .qi-network-node.is-selected rect { stroke: rgb(42 34 25); }
+html[data-theme="light"] .qi-network-node.is-cycle-node rect { stroke: rgb(122 79 25 / 0.8); }
+html[data-theme="light"] .qi-network-node.is-divergent rect { stroke: rgb(120 77 24 / 0.86); }
+html[data-theme="light"] .qi-network-node:hover rect, html[data-theme="light"] .qi-network-node:focus rect { stroke: rgb(38 30 22); }
+html[data-theme="light"] .qi-network-node-name { fill: rgb(38 30 22); }
+html[data-theme="light"] .qi-network-node-meta { fill: rgb(46 38 29); }
+html[data-theme="light"] .qi-network-node-order circle { stroke: rgb(44 36 27); }
+html[data-theme="light"] .qi-network-node-order text { fill: rgb(37 29 21); }
+html[data-theme="light"] .qi-network-terminal circle { stroke: rgb(126 82 26); }
+html[data-theme="light"] .qi-network-terminal text { fill: rgb(119 77 23); }
+html[data-theme="light"] .qi-network-hint { color: rgb(50 41 32); }
+html[data-theme="light"] .qi-network-details { border: 1px solid rgb(130 100 55 / 0.3); background: rgb(252 247 238 / 0.52); }
+html[data-theme="light"] .qi-network-details small { color: rgb(49 41 32); }
+html[data-theme="light"] .qi-network-details strong { color: rgb(38 31 22); }
+html[data-theme="light"] .qi-network-details span { color: rgb(46 38 29); }
+html[data-theme="light"] .qi-no-start-palaces { color: rgb(48 40 30); }
+html[data-theme="light"] .phi-hoa-filter { color: rgb(37 30 22); }
+html[data-theme="light"] .phi-hoa-filter-trigger { border: 1px solid rgb(130 100 55 / 0.47); color: rgb(41 33 24); background: rgb(249 244 233 / 0.92); }
+html[data-theme="light"] .phi-hoa-filter-trigger:hover, html[data-theme="light"] .phi-hoa-filter.is-open .phi-hoa-filter-trigger { border-color: rgb(130 100 55 / 0.86); color: rgb(36 29 21); background: rgb(244 237 223); }
+html[data-theme="light"] .phi-hoa-table-trigger { border: 1px solid rgb(130 100 55 / 0.52); color: rgb(39 31 23); background: rgb(249 244 233 / 0.94); }
+html[data-theme="light"] .phi-hoa-table-trigger:hover, html[data-theme="light"] .phi-hoa-table-trigger.is-active { border-color: rgb(130 100 55 / 0.93); color: rgb(40 32 24); background: rgb(244 237 223); }
+html[data-theme="light"] .phi-hoa-filter-active-dot { border: 1px solid rgb(217 204 178); }
+html[data-theme="light"] .phi-hoa-filter-content { border: 1px solid rgb(130 100 55 / 0.39); color: rgb(37 30 22); background: linear-gradient(155deg, rgb(246 240 228 / 0.98), rgb(250 246 236 / 0.99)); }
+html[data-theme="light"] .phi-hoa-filter-heading > span { color: rgb(38 30 22); }
+html[data-theme="light"] .phi-hoa-filter-heading > span svg { color: rgb(41 33 24); }
+html[data-theme="light"] .phi-hoa-filter-heading small { color: rgb(48 40 30); }
+html[data-theme="light"] .phi-hoa-filter-close { color: rgb(46 38 29); }
+html[data-theme="light"] .phi-hoa-filter-close:hover { color: rgb(35 28 20); background: rgb(90 70 40 / 0.07); }
+html[data-theme="light"] .phi-hoa-tool-tabs { border: 1px solid rgb(130 100 55 / 0.25); background: rgb(253 249 240 / 0.38); }
+html[data-theme="light"] .phi-hoa-tool-tabs button { color: rgb(47 39 29); }
+html[data-theme="light"] .phi-hoa-tool-tabs button.selected { color: rgb(37 30 22); }
+html[data-theme="light"] .phi-hoa-filter-note { color: rgb(48 40 30); }
+html[data-theme="light"] .tuhoa-reference-heading strong { color: rgb(37 30 22); }
+html[data-theme="light"] .tuhoa-reference-heading small { color: rgb(48 40 30); }
+html[data-theme="light"] .tuhoa-reference-legend { color: rgb(43 36 27); }
+html[data-theme="light"] .tuhoa-reference-legend .phi-hoa-loc { color: rgb(45 37 28); }
+html[data-theme="light"] .tuhoa-reference-legend .phi-hoa-quyen { color: rgb(119 77 23); }
+html[data-theme="light"] .tuhoa-reference-legend .phi-hoa-khoa { color: rgb(47 39 29); }
+html[data-theme="light"] .tuhoa-reference-legend .phi-hoa-ky { color: rgb(125 81 25); }
+html[data-theme="light"] .tuhoa-reference-scroll { border: 1px solid rgb(130 100 55 / 0.26); }
+html[data-theme="light"] .tuhoa-reference-scroll th, html[data-theme="light"] .tuhoa-reference-scroll td { border-bottom: 1px solid rgb(130 100 55 / 0.2); }
+html[data-theme="light"] .tuhoa-reference-scroll thead th { color: rgb(44 37 28); background: rgb(245 239 226); }
+html[data-theme="light"] .tuhoa-reference-scroll tbody tr { color: rgb(40 33 24); }
+html[data-theme="light"] .tuhoa-reference-scroll tbody th { color: rgb(37 30 22); }
+html[data-theme="light"] .tuhoa-reference-scroll tbody th small { color: rgb(45 38 28); }
+html[data-theme="light"] .phi-hoa-filter-option { border: 1px solid rgb(130 100 55 / 0.24); color: rgb(41 34 25); background: rgb(252 247 238 / 0.36); }
+html[data-theme="light"] .phi-hoa-filter-option:hover { border-color: rgb(130 100 55 / 0.47); }
+html[data-theme="light"] .nam-phai-layout-option { border-top: 1px solid rgb(130 100 55 / 0.24); color: rgb(44 36 27); }
+html[data-theme="light"] .nam-phai-layout-option select { border: 1px solid rgb(130 100 55 / 0.34); color: rgb(38 30 22); background: rgb(246 240 228); }
+html[data-theme="light"] .nam-phai-layout-option select:focus-visible { border-color: rgb(130 100 55 / 0.8); }
+html[data-theme="light"] .phi-hoa-filter-actions button { border: 1px solid rgb(130 100 55 / 0.31); color: rgb(42 34 25); }
+html[data-theme="light"] .phi-hoa-filter-actions button:not(:disabled):hover { border-color: rgb(130 100 55 / 0.57); }
+html[data-theme="light"] .phi-hoa-empty { border: 1px dashed rgb(130 100 55 / 0.34); color: rgb(46 38 29); }
+html[data-theme="light"] .chart-active-form-panel { border: 1px solid rgb(130 100 55 / 0.38); background: linear-gradient(135deg, rgb(246 240 228 / 0.97), rgb(250 245 235 / 0.97)); }
+html[data-theme="light"] .chart-active-form-mark { border: 1px solid rgb(130 100 55 / 0.41); color: rgb(39 32 23); }
+html[data-theme="light"] .chart-active-form-heading h2 { color: rgb(36 29 21); }
+html[data-theme="light"] .chart-active-form-heading p { color: rgb(48 40 30); }
+html[data-theme="light"] .chart-active-form-heading small { color: rgb(44 36 27); }
+html[data-theme="light"] .chart-active-field { color: rgb(44 36 27); }
+html[data-theme="light"] .chart-active-field input, html[data-theme="light"] .chart-active-field select { border: 1px solid rgb(130 100 55 / 0.38); color: rgb(37 30 21); background: rgb(251 247 238 / 0.68); }
+html[data-theme="light"] .chart-active-field input:focus, html[data-theme="light"] .chart-active-field select:focus { border-color: rgb(130 100 55); outline: 2px solid rgb(130 100 55 / 0.31); }
+html[data-theme="light"] .chart-active-submit { border: 1px solid rgb(130 100 55 / 0.99); }
+html[data-theme="light"] .chart-active-submit:focus-visible { outline: 2px solid rgb(130 100 55); }
+html[data-theme="light"] .chart-active-error { color: rgb(122 79 25); }
+html[data-theme="light"] .selected-qi-order { border: 1px solid rgb(130 100 55 / 0.26); background: rgb(252 248 239 / 0.37); }
+html[data-theme="light"] .selected-qi-order-node { border: 1px solid rgb(130 100 55 / 0.39); color: rgb(38 31 22); background: rgb(242 235 220 / 0.65); }
+html[data-theme="light"] .selected-qi-order-node i, html[data-theme="light"] .selected-qi-source > i { border: 1px solid rgb(130 100 55 / 0.6); color: rgb(38 31 23); }
+html[data-theme="light"] .selected-qi-order-arrow { color: rgb(48 40 30); }
+html[data-theme="light"] .selected-qi-relation { border: 1px solid rgb(130 100 55 / 0.29); background: linear-gradient(100deg, rgb(246 240 228 / 0.8), rgb(251 247 238 / 0.55)); }
+html[data-theme="light"] .selected-qi-relation.cycle-edge { background: linear-gradient(100deg, color-mix(in srgb, var(--single-qi-color) 7%, rgb(246 240 228 / 0.82)), rgb(251 247 238 / 0.55)); }
+html[data-theme="light"] .selected-qi-source small, html[data-theme="light"] .selected-qi-target small { color: rgb(50 41 32); }
+html[data-theme="light"] .selected-qi-source strong, html[data-theme="light"] .selected-qi-target strong { color: rgb(38 30 22); }
+html[data-theme="light"] .selected-qi-source em, html[data-theme="light"] .selected-qi-target em { color: rgb(48 40 30); }
+html[data-theme="light"] .selected-qi-carrier > span { background: rgb(248 242 231); }
+html[data-theme="light"] .selected-qi-arrow-line svg { background: rgb(248 242 231); }
+html[data-theme="light"] .selected-qi-carrier > small { color: rgb(48 40 30); background: rgb(248 242 231); }
+html[data-theme="light"] .selected-qi-target { border: 1px solid rgb(130 100 55 / 0.34); background: rgb(242 235 220 / 0.66); }
+html[data-theme="light"] .selected-qi-target.in-selection { border-color: rgb(130 100 55 / 0.6); }
+html[data-theme="light"] .selected-qi-cycle-tag { background: rgb(249 243 233); }
+html[data-theme="light"] .selected-qi-cycles { border: 1px solid rgb(130 100 55 / 0.37); }
+html[data-theme="light"] .selected-qi-cycle-path { color: rgb(41 34 25); }
+html[data-theme="light"] .selected-qi-cycle-path > strong { color: rgb(38 30 22); }
+html[data-theme="light"] .selected-qi-cycle-path i { color: rgb(43 36 27); }
+html[data-theme="light"] .selected-qi-cycle-path b { color: rgb(119 77 23); }
+html[data-theme="light"] .selected-qi-cycles-heading p { color: rgb(46 38 29); }
+html[data-theme="light"] .selected-qi-cycles-heading button { border: 1px solid rgb(130 100 55 / 0.38); color: rgb(41 33 24); }
+html[data-theme="light"] .selected-qi-cycle-diagram { border: 1px solid rgb(130 100 55 / 0.34); background: rgb(252 247 238 / 0.42); }
+html[data-theme="light"] .selected-qi-cycle-diagram > header { border-bottom: 1px solid rgb(130 100 55 / 0.24); }
+html[data-theme="light"] .selected-qi-cycle-diagram > header strong { color: rgb(38 31 22); }
+html[data-theme="light"] .selected-qi-cycle-diagram > header span { color: rgb(47 39 29); }
+html[data-theme="light"] .dao-si-donate summary:focus-visible { outline: 2px solid rgb(130 100 55); }
+html[data-theme="light"] .dao-si-greeting, html[data-theme="light"] .dao-si-speech { border: 1px solid rgb(130 100 55 / 0.51); background: linear-gradient(145deg, rgb(243 236 222), rgb(249 243 233)); color: rgb(38 30 22); }
+@media (max-width: 767px) {
+html[data-theme="light"] .dao-si-toggle { border: 1px solid rgb(130 100 55 / 0.6); background: rgb(249 243 233 / 0.9); color: rgb(38 30 22); }
+}
+html[data-theme="light"] .rich-content blockquote { border-left: 3px solid rgb(130 100 55 / 0.99); }
+html[data-theme="light"] .rich-content hr { border-color: rgb(130 100 55 / 0.34); }
+html[data-theme="light"] .rich-content td, html[data-theme="light"] .rich-content th { border: 1px solid rgb(130 100 55 / 0.34); }

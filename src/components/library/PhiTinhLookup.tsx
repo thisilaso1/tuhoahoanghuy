@@ -1,13 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { Search, ArrowRight, BookOpen, RefreshCw } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { libraryGet, LibraryOptions, LibraryPage } from '../../api/library';
+import { bookUrl, libraryGet, LibraryOptions, LibraryPage } from '../../api/library';
 
 const emptyOptions: LibraryOptions = { sourcePalaces: [], transformations: [], targetPalaces: [], sources: [], books: [], canReadBooks: false };
 const fieldClass = 'w-full rounded-xl border border-amber-900/40 bg-slate-950 px-3 py-2.5 text-sm text-stone-200 focus:border-amber-500 focus:outline-none';
 
 export const PhiTinhLookup: React.FC = () => {
-  const { authenticatedUser } = useApp();
+  const { authenticatedUser, navigateTo } = useApp();
+  const openBook = (id: string, page?: number) => { navigateTo('/doc-sach'); window.history.replaceState({}, '', bookUrl(id, page)); };
   const [options, setOptions] = useState(emptyOptions);
   const [mode, setMode] = useState<'meanings' | 'passages'>('meanings');
   const [q, setQ] = useState('');
@@ -75,6 +76,11 @@ export const PhiTinhLookup: React.FC = () => {
           {select('Nguồn tham khảo', 'sourceUrl', options.sources.map((s) => ({ value: s.id, label: s.title })))}
         </> : select('Giáo trình', 'sourceId', options.books.map((s) => ({ value: s.id, label: s.title })))}
       </div>
+      {mode === 'passages' && options.books.length > 0 && <div className="mt-3 flex flex-wrap gap-2">
+        {options.books.map((b) => <button key={b.id} onClick={() => openBook(b.id)}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-amber-700/50 bg-amber-500/10 px-3 py-2 text-xs text-amber-200 hover:bg-amber-500/20">
+          <BookOpen size={14} />Đọc thành sách: {b.title}</button>)}
+      </div>}
       <div className="my-4 flex items-center justify-between gap-2 text-xs text-stone-400">
         <span role="status" aria-live="polite">{loading ? 'Đang tìm thư liệu…' : result ? `${result.total} kết quả` : ''}</span>
         <button onClick={() => { setQ(''); setFilters({}); setPage(1); }} className="px-2 py-1 text-amber-300 hover:text-amber-100">Xóa bộ lọc</button>
@@ -89,8 +95,9 @@ export const PhiTinhLookup: React.FC = () => {
           <p className="mt-2 whitespace-pre-wrap text-sm leading-7 text-stone-200">{item.text}</p>
           {item.conditions && <p className="mt-2 text-xs leading-relaxed text-amber-200/80">Điều kiện: {item.conditions}</p>}
           <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-slate-800 pt-2 text-[11px] text-stone-500">
-            {item.sourceUrl ? <a href={item.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-amber-300/80 underline underline-offset-2">{item.sourceTitle}</a> : <span>{item.sourceTitle}</span>}
+            {item.sourceUrl?.startsWith('http') ? <a href={item.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-amber-300/80 underline underline-offset-2">{item.sourceTitle}</a> : <span>{item.sourceTitle}</span>}
             {item.pdfPage != null && <span>Trang PDF {item.pdfPage}{item.printedPage != null ? ` · Trang in ${item.printedPage}` : ''}</span>}
+            {mode === 'passages' && item.pdfPage != null && item.sourceId && <button onClick={() => openBook(item.sourceId!, item.pdfPage)} className="text-amber-300 underline underline-offset-2">Mở trang này trong sách</button>}
             {item.contentType === 'paraphrased_summary' && <span>Tóm tắt chọn lọc</span>}
           </div>
         </article>)}
