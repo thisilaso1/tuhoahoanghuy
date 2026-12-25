@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { analyzeBinhHoanh, findTuHoaBalances, normalKey, normalizeTerms } from './binhHoanh';
-import { dailyBalanceFlow } from './binhHoanh';
+import { dailyBalanceFlow, phatTuong } from './binhHoanh';
 import { calculateAllFlyingTransformations } from './tuHoaEngine';
 import { collectLayeredTransformations } from './dailyLimits';
 import { generateNatalChart } from './tuViEngine';
@@ -181,3 +181,22 @@ describe('Nhật hạn di khí — cung nhận di khí là cung bị tác độn
     }
   });
 });
+
+describe('Tượng phát của cung nhận khí', () => {
+  it('đơn tượng chưa thành vật; song tượng theo cặp; chữ lặp được nhấn mạnh', () => {
+    expect(phatTuong([{ letter: 'D' }])[0]).toMatchObject({ kind: 'don' });
+    expect(phatTuong([{ letter: 'A' }, { letter: 'D' }]).map((t) => t.letters)).toEqual(['A + D']);
+    const t = phatTuong([{ letter: 'B' }, { letter: 'D' }, { letter: 'D' }]);
+    expect(t.map((x) => x.letters)).toEqual(['B + D', 'D + D']);
+  });
+  it('ngày Nhật hạn tại Phu Thê (Mai Thị Hương Giang): khí gồm Hóa tại cung + di khí, có tượng phát', () => {
+    const chart = generateNatalChart({ name: 'Mai Thị Hương Giang', date: '1999-04-21', time: '10:00', gender: 'Nữ', calendar: 'solar', forecastYear: 2026 });
+    const pt = chart.palaces.find((p) => p.name === 'Phu Thê')!.index;
+    const day = dailyBalanceFlow(chart, 2026, 11).days.find((d) => d.row.branchIndex === pt)!;
+    expect(day.khi.filter((t) => t.origin === 'DI_KHI')).toEqual(day.diKhi.slice().sort((a, b) => 'ABCD'.indexOf(a.letter) - 'ABCD'.indexOf(b.letter)));
+    expect(day.khi.some((t) => t.origin === 'SINH_HOA' && t.type === 'Kỵ')).toBe(true);
+    expect(day.tuong.length).toBeGreaterThan(0);
+    expect(day.tuong.some((t) => t.letters === 'B + D')).toBe(true);
+  });
+});
+

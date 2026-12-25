@@ -454,6 +454,40 @@ export interface DailyBalanceDay {
   row: DailyLimitRow;
   balances: TuHoaBalance[]; // quan hệ bình hoành có cung Nhật hạn (đã tính di khí)
   diKhi: HoaTerm[]; // di khí cung Nhật hạn nhận: có thì đây là ngày ứng của cung bị tác động
+  khi: HoaTerm[]; // khí của cung Nhật hạn sau khi nhận: Hóa tại cung (Sinh niên + vận) + di khí
+  tuong: PhatTuong[]; // tượng phát ra từ khí đó (chỉ khi có di khí)
+}
+
+// Tượng phát (tóm lược giáo trình Đại Hoa tr.62–65, 71–72): đơn tượng không thành vật; song tượng trong một cung có tượng riêng.
+export interface PhatTuong { kind: 'don' | 'song' | 'nhom'; letters: string; text: string }
+const SINGLE_TUONG: Record<string, string> = {
+  A: 'Lộc: duyên khởi, việc mới bắt đầu, tiền bạc, cơ hội.',
+  B: 'Quyền: duyên biến, thay đổi, tranh giành, chuyên môn và quyền hành.',
+  C: 'Khoa: duyên kéo dài, giữ nguyên, danh tiếng, quý nhân, giải ách.',
+  D: 'Kỵ: duyên diệt, kết thúc, thu về, nợ và trách nhiệm.',
+};
+const PAIR_TUONG: Record<string, string> = {
+  AB: 'Lộc + Quyền: kinh doanh, lợi lớn hơn danh, tài lực phát đạt.',
+  AC: 'Lộc + Khoa: danh lợi song toàn, danh vượt lợi.',
+  AD: 'Lộc + Kỵ: hao tài; tình cảm đến nhanh đi nhanh; xung cung đối thì hung.',
+  BC: 'Quyền + Khoa: việc kỹ thuật, chuyên môn.',
+  BD: 'Quyền + Kỵ: việc đến nhanh, tranh đấu vất vả, thất thường, khó đoán tốt xấu.',
+  CD: 'Khoa + Kỵ: sống bằng tay nghề, học thuật; việc chậm, kéo dài, phải rèn giũa.',
+};
+export function phatTuong(terms: { letter: string }[]): PhatTuong[] {
+  const letters = [...new Set(terms.map((t) => t.letter))].sort();
+  if (terms.length < 2) return letters.map((l) => ({ kind: 'don' as const, letters: l, text: `Đơn tượng — chưa thành vật. ${SINGLE_TUONG[l]}` }));
+  const out: PhatTuong[] = [];
+  for (let i = 0; i < letters.length; i++) for (let j = i + 1; j < letters.length; j++) {
+    const key = letters[i] + letters[j];
+    out.push({ kind: 'song', letters: `${letters[i]} + ${letters[j]}`, text: PAIR_TUONG[key] });
+  }
+  for (const l of letters) {
+    const n = terms.filter((t) => t.letter === l).length;
+    if (n > 1) out.push({ kind: 'nhom', letters: Array(n).fill(l).join(' + '), text: `${n} lần ${SINGLE_TUONG[l]} Tượng này được nhấn mạnh.` });
+  }
+  if (letters.length === 1 && out.length === 0) out.push({ kind: 'don', letters: letters[0], text: SINGLE_TUONG[letters[0]] });
+  return out;
 }
 
 export function dailyBalanceFlow(
@@ -461,11 +495,20 @@ export function dailyBalanceFlow(
   layers: TransformationLayer[] = ['NGUYEN_CUC', 'DAI_HAN', 'LUU_NIEN', 'NGUYET_HAN'],
 ): { all: TuHoaBalance[]; diKhi: HoaTerm[]; days: DailyBalanceDay[] } {
   const diKhi = collectDiKhi(chart, lunarYear, lunarMonth, layers);
+  const name = (index: number) => chart.palaces.find((p) => p.index === index)?.name ?? String(index);
+  const held = (palace: number): HoaTerm[] => collectLayeredTransformations(chart, lunarYear, lunarMonth).layers
+    .filter((item) => layers.includes(item.layer) && item.palaceIndex === palace).map((item) => ({
+      letter: HOA_LETTERS[item.type], type: item.type, star: item.star, origin: LAYER_ORIGIN[item.layer], fromPalaceIndex: null, toPalaceIndex: palace,
+      description: `${HOA_ORIGIN_LABELS[LAYER_ORIGIN[item.layer]]} ${item.type} (${item.star}) tại ${name(palace)}` }));
   const all = findTuHoaBalances(chart, lunarYear, lunarMonth, { layers, includeMonth: true, diKhi });
   const { rows } = calculateDailyLimits(chart, lunarYear, lunarMonth, method);
   return { all, diKhi, days: rows.map((row) => ({
     row,
     balances: all.filter((b) => b.left === row.branchIndex || b.right === row.branchIndex),
-    diKhi: diKhi.filter((t) => t.toPalaceIndex === row.branchIndex),
+    ...(() => {
+      const received = diKhi.filter((t) => t.toPalaceIndex === row.branchIndex);
+      const khi = sortTerms([...held(row.branchIndex), ...received]);
+      return { diKhi: received, khi, tuong: received.length ? phatTuong(khi) : [] };
+    })(),
   })) };
 }

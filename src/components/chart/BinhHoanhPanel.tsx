@@ -238,11 +238,22 @@ function TuHoaBalanceSection({ chart, lunarYear, lunarMonth, lunarDay, isLeap, d
         {today && ` · ${today.balances.length} quan hệ bình hoành có cung này`}</p>
       {today && (today.diKhi.length > 0
         ? <div className="rounded border border-rose-300/40 bg-rose-500/10 p-2 text-xs">
-          <strong>Ngày ứng:</strong> Nhật hạn rơi vào {name(today.row.branchIndex)} — cung bị tác động, nhận di khí:
-          <ul className="mt-1 space-y-0.5">{today.diKhi.map((t, i) => <li key={i} className="flex flex-wrap items-center gap-1">
-            <span className="rounded-full px-1.5 font-semibold text-slate-950" style={{ background: LETTER_COLORS[t.letter] }}>{t.letter}</span>
-            <span>{t.description}</span></li>)}</ul></div>
-        : <p className="text-xs opacity-70">{name(today.row.branchIndex)} không nhận di khí trong tháng này — không phải ngày ứng.</p>)}
+          <strong>Cung nhận khí phát tượng · ngày {today.row.lunarDay}/{today.row.lunarMonth} âm ({today.row.solarDate.split('-').reverse().join('/')})</strong>
+          <div className="mt-1 overflow-x-auto"><table className="w-full">
+            <thead><tr className="text-left">{['Cung nhận', 'Hóa nhận', 'Từ cung (vận thể)', 'Khí sau khi nhận', 'Tượng phát'].map((h) => <th key={h} className="p-1">{h}</th>)}</tr></thead>
+            <tbody><tr className="align-top">
+              <td className="p-1 font-semibold">{name(today.row.branchIndex)}<div className="font-normal opacity-70">Nhật hạn · cung bị tác động</div></td>
+              <td className="p-1">{today.diKhi.map((t, i) => <span key={i} className="mr-1 rounded-full px-1.5 font-semibold text-slate-950" title={t.description} style={{ background: LETTER_COLORS[t.letter] }}>{t.letter}</span>)}</td>
+              <td className="p-1"><ul className="space-y-0.5">{today.diKhi.map((t, i) => <li key={i}><strong>{name(t.fromPalaceIndex!)}</strong>: {t.type} ({t.star})
+                <div className="opacity-70">{t.description.split(' → ')[0].replace(/^Di khí: /, '')}</div></li>)}</ul></td>
+              <td className="p-1"><span className="font-mono">{today.khi.map((t) => t.letter).join(' + ')}</span>
+                <ul className="mt-0.5 opacity-70">{today.khi.map((t, i) => <li key={i}>{t.letter}: {HOA_ORIGIN_LABELS[t.origin]}{t.origin === 'DI_KHI' ? ` từ ${name(t.fromPalaceIndex!)}` : ''} ({t.star})</li>)}</ul></td>
+              <td className="p-1"><ul className="space-y-0.5">{today.tuong.map((t, i) => <li key={i}><strong>{t.letters}</strong>: {t.text}</li>)}</ul></td>
+            </tr></tbody>
+          </table></div>
+          <p className="mt-1 opacity-60">Tượng tóm lược theo giáo trình Đại Hoa (song tượng tr.64–65, đơn tượng không thành vật tr.71). Cần luận thêm theo ý nghĩa cung {name(today.row.branchIndex)}.</p>
+        </div>
+        : <p className="text-xs opacity-70">{name(today.row.branchIndex)} không nhận di khí trong tháng này — không phát tượng, không phải ngày ứng.</p>)}
       {flow.diKhi.length > 0 && <details className="text-xs"><summary className="cursor-pointer opacity-80">Các cung bị tác động trong tháng (nhận di khí) và ngày ứng</summary>
         <ul className="mt-1 space-y-0.5">{[...new Set(flow.diKhi.map((t) => t.toPalaceIndex!))].map((palace) => <li key={palace}>
           <strong>{name(palace)}</strong>: {flow.diKhi.filter((t) => t.toPalaceIndex === palace).map((t) => `${t.letter} từ ${name(t.fromPalaceIndex!)}`).join(', ')}
