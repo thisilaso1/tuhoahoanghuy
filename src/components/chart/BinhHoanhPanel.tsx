@@ -272,7 +272,7 @@ function TuHoaBalanceSection({ chart, lunarYear, lunarMonth, lunarDay, isLeap, d
             <span key={i} className="rounded-full px-1 text-[9px] font-bold text-slate-950" style={{ background: LETTER_COLORS[t.letter] }}>{t.letter}</span>)}</div>}</button>)}
       </div>
     </>)}
-    <p className="text-xs opacity-75">{daily && 'Nhật hạn xét trong Nguyệt hạn, chịu tác động của Sinh niên + Lưu niên + Nguyệt hạn (sách: lưu niên là thiên, lưu nguyệt là địa, lưu nhật là nhân; Đại hạn là tùy chọn). Nguyệt hạn di khí: cung đang mang Hóa phi theo can cung sang cung nào thì cung đó nhận di khí (viền nét đứt), là cung bị tác động; ngày ứng là ngày Nhật hạn rơi vào cung đó (viền đỏ). Cung Nhật hạn còn khuyết chữ nào thì nhận khí từ cung phi chữ đó vào, hoặc dị khí: can cung phi chữ đó ra để xem phạm vi. '}Mỗi cung gồm Sinh Hóa (và lớp đã chọn) cùng Tự Hóa; hai cung có Phi Hóa nối nhau thì cung nhận được cộng Hóa phi nhập.
+    <p className="text-xs opacity-75">{daily && 'Nhật hạn xét trong Nguyệt hạn, chịu tác động của Sinh niên + Đại vận + Lưu niên + Nguyệt hạn (sách: lưu niên là thiên, lưu nguyệt là địa, lưu nhật là nhân; Đại hạn làm trung gian). Nguyệt hạn di khí: cung đang mang Hóa phi theo can cung sang cung nào thì cung đó nhận di khí (viền nét đứt), là cung bị tác động; ngày ứng là ngày Nhật hạn rơi vào cung đó (viền đỏ). Cung Nhật hạn còn khuyết chữ nào thì nhận khí từ cung phi chữ đó vào, hoặc dị khí: can cung phi chữ đó ra để xem phạm vi. '}Mỗi cung gồm Sinh Hóa (và lớp đã chọn) cùng Tự Hóa; hai cung có Phi Hóa nối nhau thì cung nhận được cộng Hóa phi nhập.
       Vế thiếu Hóa nào sẽ bổ khuyết bằng Phi Hóa xuất cùng loại của chính can cung đó (viền trắng).</p>
 
     <div className="grid gap-3 lg:grid-cols-[480px_1fr]">

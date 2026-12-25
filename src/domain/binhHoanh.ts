@@ -426,8 +426,8 @@ export function findArtificialBalances(
 
 // ─── Nhật hạn di khí ─────────────────────────────────────────────────────────────────────────────────
 // Giáo trình Đại Hoa: xem lưu nhật thì Lưu niên là thiên, Lưu nguyệt là địa, Lưu nhật là nhân (ứng số) — tr.69–70;
-// Tứ Hóa sinh niên là thể, chất bất diệt (tr.58–60). Nên mặc định Nhật hạn xét trong Nguyệt hạn, chịu tác động của
-// Sinh niên + Lưu niên + Nguyệt hạn (Đại hạn là tùy chọn).
+// Tứ Hóa sinh niên là thể, chất bất diệt (tr.58–60); luận vận phải lấy Đại hạn làm trung gian (tr.70). Nên mặc định
+// Nhật hạn xét trong Nguyệt hạn, chịu tác động của Sinh niên + Đại vận + Lưu niên + Nguyệt hạn.
 // Bước 1 — Nguyệt hạn di khí: cung đang mang Hóa của các lớp trên là thể bị động; can cung đó phi Hóa sang cung nào thì
 //   cung ấy nhận di khí (cung bị tác động); ngày ứng là ngày Nhật hạn rơi vào cung đó. Chỉ một bước.
 // Bước 2 — Khuyết khí: cung Nhật hạn sau khi nhận còn thiếu chữ nào trong A·B·C·D thì cân bằng bằng
@@ -437,7 +437,7 @@ export function findArtificialBalances(
 // Ví dụ Mai Thị Hương Giang (21/04/1999 giờ Tỵ, nữ), tháng 11/2026: Thiên Di mang Khoa Lưu niên, can Kỷ phi Kỵ Văn Khúc
 // nhập Phu Thê → Phu Thê bị tác động, ứng vào các ngày Nhật hạn tại Phu Thê.
 
-export const DAILY_LAYERS: TransformationLayer[] = ['NGUYEN_CUC', 'LUU_NIEN', 'NGUYET_HAN'];
+export const DAILY_LAYERS: TransformationLayer[] = ['NGUYEN_CUC', 'DAI_HAN', 'LUU_NIEN', 'NGUYET_HAN'];
 const ACTIVE_ORIGINS = new Set<HoaOrigin>(['SINH_HOA', 'DAI_HAN', 'LUU_NIEN', 'NGUYET_HAN']);
 
 /** Nguyệt hạn di khí: từ cung đang mang Hóa (theo các lớp đang chọn) phi sang cung nhận. */
