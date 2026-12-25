@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { CLASSICAL_ARTICLES, LEXICON_TERMS, ScholarlyArticle } from '../../domain/knowledgeBase';
 import { BookOpen, Search, BookMarked, ArrowRight, X } from 'lucide-react';
+import { PhiTinhLookup } from '../library/PhiTinhLookup';
 
 export const ThuCacView: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
@@ -31,9 +32,11 @@ export const ThuCacView: React.FC = () => {
           Hoài Nguyệt Thư Các
         </h1>
         <p className="text-xs sm:text-sm text-stone-400 mt-2 max-w-md mx-auto">
-          Tra cứu trước tác kinh điển của Hi Di Trần Đoàn, Khâm Thiên Môn và Chu Dịch Bốc Phổ.
+          Tra cứu phi tinh, tượng ý Tứ Hóa và thuật ngữ cổ học.
         </p>
       </div>
+
+      <PhiTinhLookup />
 
       {/* Search Input */}
       <div className="mb-8 mx-auto max-w-xl">

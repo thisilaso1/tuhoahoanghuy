@@ -182,10 +182,10 @@ const FEATURES = [
   {
     route: '/thu-cac' as const,
     label: 'Thư Các',
-    desc: 'Kho kiến thức · Thuật ngữ · Điển cố cổ văn',
+    desc: 'Tra cứu phi tinh · Tượng ý Tứ Hóa · Thuật ngữ',
     icon: BookOpen,
     primary: false,
-    status: 'Đang phát triển',
+    status: '',
   },
 ];
 
