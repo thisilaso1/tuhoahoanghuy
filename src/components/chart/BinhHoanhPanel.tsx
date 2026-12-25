@@ -6,12 +6,13 @@ import {
 } from '../../domain/binhHoanh';
 import { LAYER_LABELS, type TransformationLayer } from '../../domain/dailyLimits';
 import { Fold } from '../common/Fold';
+import type { NhatHanOverlay } from './nhatHanOverlay';
 import { lunarToSolar, solarToLunar } from '../../domain/lunarCalendar';
 import type { NatalChart } from '../../domain/types';
 import type { MonthlyLimitMethod } from '../../domain/annualLimits';
 import { ArtificialBalanceSection, NaturalBalanceSection } from './BinhHoanhAnalysis';
 
-interface Props { chart: NatalChart; lunarYear: number; lunarMonth: number; isLeap: boolean; monthlyMethod?: MonthlyLimitMethod }
+interface Props { chart: NatalChart; lunarYear: number; lunarMonth: number; isLeap: boolean; monthlyMethod?: MonthlyLimitMethod; onNhatHanOverlay?: (overlay: NhatHanOverlay | null) => void }
 
 type Mode = 'nhat_han' | 'tu_hoa' | 'tu_nhien' | 'nhan_tao' | 'dai_so';
 const pad = (value: number) => String(value).padStart(2, '0');
@@ -27,7 +28,7 @@ function firstSolarOfMonth(lunarYear: number, lunarMonth: number): string | null
 }
 
 /** Tự động phát hiện quan hệ bình hoành giữa 12 cung từ dữ liệu Hóa của lá số. */
-export function BinhHoanhPanel({ chart, lunarYear, lunarMonth, isLeap, monthlyMethod }: Props) {
+export function BinhHoanhPanel({ chart, lunarYear, lunarMonth, isLeap, monthlyMethod, onNhatHanOverlay }: Props) {
   const [reviewDate, setReviewDate] = useState(() => firstSolarOfMonth(lunarYear, lunarMonth) ?? '');
   const [natureLevel, setNatureLevel] = useState<NatureLevel>('type_star');
   const [layers, setLayers] = useState<TransformationLayer[]>(ALL_LAYERS);
@@ -76,7 +77,7 @@ export function BinhHoanhPanel({ chart, lunarYear, lunarMonth, isLeap, monthlyMe
   if ((mode === 'tu_hoa' || mode === 'nhat_han') && lunar) {
     return <TuHoaBalanceSection key={mode} chart={chart} lunarYear={lunar.lYear} lunarMonth={lunar.lMonth} isLeap={lunar.isLeap}
       lunarDay={lunar.lDay} daily={mode === 'nhat_han'} monthlyMethod={monthlyMethod}
-      reviewDate={reviewDate} setReviewDate={setReviewDate} lunarText={lunarText} modeSelect={modeSelect} />;
+      reviewDate={reviewDate} setReviewDate={setReviewDate} lunarText={lunarText} modeSelect={modeSelect} onOverlay={onNhatHanOverlay} />;
   }
 
   const ExpressionChips = ({ expr }: { expr: PalaceExpression }) => <span className="inline-flex flex-wrap gap-1">
@@ -186,10 +187,11 @@ function VariableCard({ v, palaces, onClose }: { v: BinhHoanhVariable; palaces: 
 
 const LETTER_COLORS: Record<string, string> = { A: '#34c58a', B: '#e7b23c', C: '#3f7fd8', D: '#e2546c' };
 
-function TuHoaBalanceSection({ chart, lunarYear, lunarMonth, lunarDay, isLeap, daily = false, monthlyMethod = 'tieu_han', reviewDate, setReviewDate, lunarText, modeSelect }: {
+function TuHoaBalanceSection({ chart, lunarYear, lunarMonth, lunarDay, isLeap, daily = false, monthlyMethod = 'tieu_han', reviewDate, setReviewDate, lunarText, modeSelect, onOverlay }: {
   chart: NatalChart; lunarYear: number; lunarMonth: number; lunarDay: number; isLeap: boolean; daily?: boolean; monthlyMethod?: MonthlyLimitMethod;
-  reviewDate: string; setReviewDate: (value: string) => void; lunarText: string; modeSelect: React.ReactNode;
+  reviewDate: string; setReviewDate: (value: string) => void; lunarText: string; modeSelect: React.ReactNode; onOverlay?: (overlay: NhatHanOverlay | null) => void;
 }) {
+  const [onChart, setOnChart] = useState(() => { try { return localStorage.getItem('hoai_nguyet_nhat_han_on_chart') !== '0'; } catch { return true; } });
   // Nhật hạn di khí: đủ bốn lớp Hóa khí, cung Nhật hạn đi theo ngày xét hạn.
   const [layers, setLayers] = useState<TransformationLayer[]>(daily ? DAILY_LAYERS : ['NGUYEN_CUC']);
   const [pickedPalace, setFocusPalace] = useState<number | null>(null);
@@ -200,6 +202,13 @@ function TuHoaBalanceSection({ chart, lunarYear, lunarMonth, lunarDay, isLeap, d
   }, [daily, chart, lunarYear, lunarMonth, monthlyMethod, layers, isLeap]);
   const today = flow?.days.find((d) => d.row.lunarDay === lunarDay) ?? null;
   const dayPalace = today?.row.branchIndex ?? null;
+  useEffect(() => {
+    if (!onOverlay) return;
+    if (!daily || !today || !onChart) { onOverlay(null); return; }
+    onOverlay({ dayPalace: today.row.branchIndex, label: `Nhật hạn ${today.row.lunarDay}/${today.row.lunarMonth} âm`,
+      flights: today.phiKhi.filter((p) => !p.tuHoa).map((p) => ({ to: p.flight.toPalaceIndex!, type: p.flight.type, star: p.flight.star, phatTuong: p.level !== 'none' })) });
+  }, [onOverlay, daily, today, onChart]);
+  useEffect(() => () => onOverlay?.(null), [onOverlay]);
   useEffect(() => { if (daily) setFocusPalace(null); }, [daily, reviewDate]);
   // Nhật hạn di khí: hiện mọi quan hệ của ngày (có cung Nhật hạn hoặc có Hóa di khí); bấm cung để lọc.
   const focusPalace = pickedPalace === -1 ? null : pickedPalace ?? dayPalace;
@@ -237,7 +246,14 @@ function TuHoaBalanceSection({ chart, lunarYear, lunarMonth, lunarDay, isLeap, d
     </div>
     {daily && (isLeap ? <p className="text-sm">Chưa có quy tắc Nhật hạn cho tháng nhuận.</p> : flow && <>
       <p className="text-sm">Nhật hạn {lunarText}: <strong>{today ? name(today.row.branchIndex) : '—'}</strong>
-        {today && ` · ${today.balances.length} quan hệ bình hoành có cung này`}</p>
+        {today && ` · ${today.balances.length} quan hệ bình hoành có cung này`}
+        {onOverlay && <span className="ml-3 inline-flex items-center gap-2 text-xs">
+          <label className="inline-flex items-center gap-1"><input type="checkbox" checked={onChart} onChange={(e) => {
+            setOnChart(e.target.checked); try { localStorage.setItem('hoai_nguyet_nhat_han_on_chart', e.target.checked ? '1' : '0'); } catch { /* ignore */ }
+          }} />Kẻ phi khí lên lá số</label>
+          {onChart && <button type="button" className="rounded border border-amber-300/60 px-2 py-0.5"
+            onClick={() => document.querySelector('.palace-grid')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>Xem trên lá số ↓</button>}
+        </span>}</p>
       {today && (today.diKhi.length > 0
         ? <Fold id="nhan-khi" className="rounded border border-rose-300/40 bg-rose-500/10 p-2 text-xs"
           title={`Cung nhận khí phát tượng · ngày ${today.row.lunarDay}/${today.row.lunarMonth} âm (${today.row.solarDate.split('-').reverse().join('/')})`}
@@ -360,8 +376,10 @@ const PHI_KHI_LEVEL: Record<string, string> = {
 function PhiKhiTable({ day, name }: { day: DailyBalanceDay; name: (index: number) => string }) {
   const palace = name(day.row.branchIndex);
   const hits = day.phiKhi.filter((p) => p.level !== 'none').length;
-  return <Fold id="phi-khi" className="rounded border border-amber-300/40 bg-amber-500/10 p-2 text-xs"
-    title={`Nhật hạn phi khí · ${palace} ngày ${day.row.lunarDay}/${day.row.lunarMonth} âm`} info={`${hits}/${day.phiKhi.filter((p) => !p.tuHoa).length} cung phát tượng`}>
+  return <Fold id="phi-khi" defaultOpen className="rounded border border-amber-300/40 bg-amber-500/10 p-2 text-xs"
+    title={`Nhật hạn phi khí · ${palace} ngày ${day.row.lunarDay}/${day.row.lunarMonth} âm`}
+    info={`${day.phiKhi.filter((p) => !p.tuHoa).map((p) => `${p.flight.letter}→${name(p.flight.toPalaceIndex!)}`).join(', ')} · ${hits} cung phát tượng`}>
+
     <div className="mt-1 overflow-x-auto"><table className="w-full">
       <thead><tr className="text-left">{['Khí phi', 'Cung đích', 'Thể tại cung đích', 'Kết luận', 'Tượng'].map((h) => <th key={h} className="p-1">{h}</th>)}</tr></thead>
       <tbody>{day.phiKhi.map((p, i) => <tr key={i} className={`align-top ${p.level === 'none' ? 'opacity-60' : ''}`}>

@@ -4,6 +4,7 @@ import { PalaceScoreBoard } from '../chart/PalaceScoreBoard';
 import { BinhHoanhPanel } from '../chart/BinhHoanhPanel';
 import { ChartPredictionsPanel } from '../chart/ChartPredictionsPanel';
 import { KhiHoaNhatHanPanel } from '../chart/KhiHoaNhatHanPanel';
+import type { NhatHanOverlay } from '../chart/nhatHanOverlay';
 import { calculateAnnualLimitState, getLeapLunarMonth, type MonthlyLimitMethod } from '../../domain/annualLimits';
 import React, { useState, useRef } from 'react';
 import { useApp } from '../../context/AppContext';
@@ -48,6 +49,7 @@ export const MenhBanView: React.FC = () => {
     showAnnual: true,
   });
   const [selectedPhiPalaceIndices, setSelectedPhiPalaceIndices] = useState<number[]>([]);
+  const [nhatHanOverlay, setNhatHanOverlay] = useState<NhatHanOverlay | null>(null);
   const [selectedLunarMonth, setSelectedLunarMonth] = useState(() => {
     const now = new Date();
     return activeChart.forecastYear === now.getFullYear()
@@ -329,7 +331,7 @@ export const MenhBanView: React.FC = () => {
         }} />}
       {khamThienLimits && <PalaceScoreBoard key={activeChart.id} chart={activeChart} />}
       {khamThienLimits && <BinhHoanhPanel key={'bh-' + activeChart.id} chart={activeChart} lunarYear={activeChart.forecastYear}
-        lunarMonth={selectedLunarMonth} isLeap={isLeapMonth} monthlyMethod={monthlyMethod} />}
+        lunarMonth={selectedLunarMonth} isLeap={isLeapMonth} monthlyMethod={monthlyMethod} onNhatHanOverlay={setNhatHanOverlay} />}
       {khamThienLimits && <KhiHoaNhatHanPanel key={'kh-' + activeChart.id} chart={activeChart} lunarYear={activeChart.forecastYear}
         lunarMonth={selectedLunarMonth} isLeap={isLeapMonth} monthlyMethod={monthlyMethod} />}
 
@@ -353,6 +355,7 @@ export const MenhBanView: React.FC = () => {
             school={school}
             phiHoaVisibility={phiHoaVisibility}
             showDefaultPhiHoa={showDefaultPhiHoa}
+            nhatHanOverlay={khamThienLimits ? nhatHanOverlay : null}
           />
           {focusedPalaceIndex !== null && <PalaceInspector
             palace={activeChart.palaces[focusedPalaceIndex]}

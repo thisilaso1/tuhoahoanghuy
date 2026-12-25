@@ -1,5 +1,6 @@
 import type { AnnualLimitState } from '../../domain/annualLimits';
 import React, { useEffect, useRef, useState } from 'react';
+import type { NhatHanOverlay } from './nhatHanOverlay';
 import { BRANCHES, NatalChart, STEMS } from '../../domain/types';
 import { PalaceCell } from './PalaceCell';
 import { calculateAllFlyingTransformations, FlyingTransformation, getAnnualTransformations, getBirthYearTransformations, getTransformationsForStem, TuHoaSchool } from '../../domain/tuHoaEngine';
@@ -40,6 +41,7 @@ interface NatalChart12Props {
   namPhaiRelationOptions?: { tamHop: boolean; xungChieu: boolean; giapCung: boolean; lines: boolean; highlight: boolean; laiNhan: boolean };
   namPhaiLayoutMode?: 'auto' | 'compact' | 'wide';
   onClearPalaceSelection?: () => void;
+  nhatHanOverlay?: NhatHanOverlay | null;
 }
 
 // Tọa độ lưới 4x4 truyền thống
@@ -52,6 +54,7 @@ const BRANCH_GRID: Record<number, [number, number]> = {
 };
 
 const HOA_SYMBOL = { Lộc: 'A', Quyền: 'B', Khoa: 'C', Kỵ: 'D' } as const;
+const HOA_STROKE = { Lộc: '#10b981', Quyền: '#f59e0b', Khoa: '#2563eb', Kỵ: '#e11d48' } as const;
 
 function formatDateDDMMYYYY(isoDate: string): string {
   const [year, month, day] = isoDate.split('-');
@@ -116,6 +119,7 @@ export const NatalChart12: React.FC<NatalChart12Props> = ({
   namPhaiRelationOptions = { tamHop: true, xungChieu: true, giapCung: true, lines: true, highlight: true, laiNhan: true },
   namPhaiLayoutMode = 'auto',
   onClearPalaceSelection,
+  nhatHanOverlay = null,
 }) => {
   const chartRef = useRef<HTMLDivElement>(null);
   const [hoveredPalaceIndex, setHoveredPalaceIndex] = useState<number | null>(null);
@@ -271,7 +275,7 @@ export const NatalChart12: React.FC<NatalChart12Props> = ({
 
       {/* SVG Tứ Hóa Flow Lines Overlay */}
         {school === 'kham_thien' && <svg
-          className="tuhoa-svg-overlay"
+          className={`tuhoa-svg-overlay${nhatHanOverlay ? ' nhat-han-overlay-on' : ''}`}
           viewBox="0 0 1000 1000"
           preserveAspectRatio="none"
           aria-label="Đường Tứ Hóa Khâm Thiên"
@@ -403,6 +407,39 @@ export const NatalChart12: React.FC<NatalChart12Props> = ({
               </g>
             );
           })}
+          {nhatHanOverlay && (() => {
+            const cell = (index: number) => { const [row, col] = BRANCH_GRID[index];
+              return { x: ((col - 1) * 250 + 32) / 1.064 + 4, y: ((row - 1) * 250 + 32) / 1.064 + 4, w: 250 / 1.064 - 8, h: 250 / 1.064 - 8 }; };
+            const targets = [...new Set(nhatHanOverlay.flights.map((f) => f.to))];
+            const day = cell(nhatHanOverlay.dayPalace);
+            return <g className="nhat-han-overlay">
+              <defs>{(['Lộc', 'Quyền', 'Khoa', 'Kỵ'] as const).map((kind) => <marker key={kind} id={`nh-arrow-${kind}`} markerWidth="7" markerHeight="7" refX="5.5" refY="3.5" orient="auto">
+                <path d="M0,0 L7,3.5 L0,7 Z" fill={HOA_STROKE[kind]} /></marker>)}</defs>
+              {targets.map((to) => { const c = cell(to); const fs = nhatHanOverlay.flights.filter((f) => f.to === to); const color = HOA_STROKE[fs[0].type];
+                const strong = fs.some((f) => f.phatTuong);
+                return <rect key={'t' + to} x={c.x} y={c.y} width={c.w} height={c.h} rx={10} fill={color} fillOpacity={strong ? 0.16 : 0.07}
+                  stroke={color} strokeWidth={strong ? 6 : 3} strokeDasharray={strong ? undefined : '10 6'} />; })}
+              <rect x={day.x} y={day.y} width={day.w} height={day.h} rx={10} fill="#f2c66d" fillOpacity={0.18} stroke="#d4a017" strokeWidth={7} />
+              <text x={day.x + day.w / 2} y={day.y + day.h - 10} textAnchor="middle" fontSize="15" fontWeight="bold" fill="#b7791f"
+                stroke={theme === 'night' ? '#0A111C' : '#ffffff'} strokeWidth={4} paintOrder="stroke">{nhatHanOverlay.label}</text>
+              {nhatHanOverlay.flights.map((f, i) => {
+                const start = getPalaceEdgePoint(nhatHanOverlay.dayPalace, 'inner'); const end = getPalaceEdgePoint(f.to, 'inner');
+                const bend = (i - (nhatHanOverlay.flights.length - 1) / 2) * 60;
+                const cx = 500 + bend, cy = 500 - bend;
+                // Nhãn gần cung đích; nhiều Hóa cùng về một cung thì lùi nhãn dọc theo đường để không chồng nhau.
+                const sameTarget = nhatHanOverlay.flights.slice(0, i).filter((other) => other.to === f.to).length;
+                const t = 0.72 - sameTarget * 0.2;
+                const bx = (1 - t) ** 2 * start.x + 2 * (1 - t) * t * cx + t * t * end.x, by = (1 - t) ** 2 * start.y + 2 * (1 - t) * t * cy + t * t * end.y;
+                const color = HOA_STROKE[f.type];
+                return <g key={'f' + i}>
+                  <title>{`${nhatHanOverlay.label}: phi ${f.type} (${f.star}) → ${chart.palaces[f.to].name}${f.phatTuong ? ' · phát tượng' : ' · chỉ là khí đi qua'}`}</title>
+                  <path d={`M ${start.x} ${start.y} Q ${cx} ${cy}, ${end.x} ${end.y}`} fill="none" stroke={color} strokeWidth={f.phatTuong ? 6 : 3.5}
+                    strokeDasharray={f.phatTuong ? undefined : '10 7'} strokeLinecap="round" markerEnd={`url(#nh-arrow-${f.type})`} />
+                  <rect x={bx - 44} y={by - 15} width={88} height={30} rx={15} fill={theme === 'night' ? '#0A111C' : '#ffffff'} stroke={color} strokeWidth={2.5} />
+                  <text x={bx} y={by + 5} textAnchor="middle" fontSize="14" fontWeight="bold" fill={color}>{HOA_SYMBOL[f.type]} {f.type}</text>
+                </g>; })}
+            </g>;
+          })()}
         </svg>}
       </div>
 
