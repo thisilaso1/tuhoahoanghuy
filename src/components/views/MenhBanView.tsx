@@ -18,6 +18,7 @@ import { DEFAULT_PHI_HOA_VISIBILITY, NamPhaiLayoutMode, NamPhaiRelationOptions, 
 import { getFontEmbedCSS, toPng } from 'html-to-image';
 import { calculateAllFlyingTransformations, TuHoaSchool } from '../../domain/tuHoaEngine';
 import { getMonthCanChi, solarToLunar } from '../../domain/lunarCalendar';
+import { collectLayeredTransformations } from '../../domain/dailyLimits';
 import { AgeMatchMode, PalaceAgeOptions } from '../../domain/palaceAge';
 import {
   Download,
@@ -161,6 +162,9 @@ export const MenhBanView: React.FC = () => {
     : undefined;
   const leapMonth = khamThienLimits ? getLeapLunarMonth(activeChart.forecastYear) : undefined;
   const isLeapMonth = leapMonthYear === activeChart.forecastYear && leapMonth === selectedLunarMonth;
+  const decadeIndex = (() => { try { return collectLayeredTransformations(activeChart, activeChart.forecastYear, selectedLunarMonth).decadePalaceIndex; } catch { return null; } })();
+  const decadeStem = decadeIndex === null ? null : activeChart.palaces[decadeIndex]?.stem ?? null;
+  const decadeName = decadeIndex === null ? '' : activeChart.palaces[decadeIndex]?.name ?? '';
   const changeLookupYear = (year: number) => {
     setLeapMonthYear(undefined);
     updateForecastYear(year);
@@ -261,6 +265,14 @@ export const MenhBanView: React.FC = () => {
           >
             {layers.showAnnual ? <Eye size={13} /> : <EyeOff size={13} />} Sao Lưu · Tiểu Hạn
           </button>
+          {school === 'kham_thien' && decadeStem && <button
+            onClick={() => toggleLayer('showDecadePhiHoa')}
+            aria-pressed={Boolean(layers.showDecadePhiHoa)}
+            title={`Đánh dấu Tứ Hóa theo Can cung Đại vận ${decadeStem} (viền đôi)`}
+            className={`flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium border transition ${layers.showDecadePhiHoa ? 'border-sky-400/60 bg-sky-950/40 text-sky-200' : 'border-slate-800 bg-slate-900 text-stone-500'}`}
+          >
+            {layers.showDecadePhiHoa ? <Eye size={13} /> : <EyeOff size={13} />} Phi Hóa Đại vận · {decadeStem}
+          </button>}
           {school === 'kham_thien' && <button
             onClick={() => toggleLayer('showAnnualPhiHoa')}
             aria-pressed={Boolean(layers.showAnnualPhiHoa)}
@@ -380,6 +392,8 @@ export const MenhBanView: React.FC = () => {
         {school === 'kham_thien' && <PhiHoaFilterPanel visibility={phiHoaVisibility} onChange={setPhiHoaVisibility} showDefaultPhiHoa={showDefaultPhiHoa} onShowDefaultPhiHoaChange={setShowDefaultPhiHoa} school={school} birthStem={activeChart.birthCanChi.year.stem}
           annualStem={activeChart.forecastCanChi.stem} monthStem={isLeapMonth ? null : getMonthCanChi(activeChart.forecastCanChi.stem, selectedLunarMonth).stem}
           periodToggles={[
+            ...(decadeStem ? [{ key: 'dv', label: `Phi Hóa Đại vận · Can ${decadeStem} (cung ${decadeName})`, checked: Boolean(layers.showDecadePhiHoa),
+              hint: 'Đánh dấu A/B/C/D kèm ĐV (viền đôi) tại sao được hóa theo Can cung Đại vận', onChange: (checked: boolean) => setLayers((prev) => ({ ...prev, showDecadePhiHoa: checked })) }] : []),
             { key: 'ln', label: `Phi Hóa Lưu niên · Can ${activeChart.forecastCanChi.stem} (${activeChart.forecastYear})`, checked: Boolean(layers.showAnnualPhiHoa),
               hint: 'Đánh dấu A/B/C/D kèm LN (viền gạch) tại sao được hóa theo Can năm xem', onChange: (checked) => setLayers((prev) => ({ ...prev, showAnnualPhiHoa: checked })) },
             { key: 'nh', label: `Phi Hóa Nguyệt hạn · Can ${getMonthCanChi(activeChart.forecastCanChi.stem, selectedLunarMonth).stem} (tháng ${selectedLunarMonth})`, checked: Boolean(layers.showMonthlyPhiHoa), disabled: isLeapMonth,

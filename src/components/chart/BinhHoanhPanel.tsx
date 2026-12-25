@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  analyzeBinhHoanh, dailyBalanceFlow, DAILY_LAYERS, findTuHoaBalances, HOA_ORIGIN_LABELS, NATURE_LABELS, RELATION_LABELS, TERM_LAYER_LABELS,
+  analyzeBinhHoanh, dailyBalanceFlow, DAILY_LAYERS, phiKhiResult, findTuHoaBalances, HOA_ORIGIN_LABELS, NATURE_LABELS, RELATION_LABELS, TERM_LAYER_LABELS,
   type BinhHoanhVariable, type HoaTerm, type NatureLevel, type PalaceExpression, type RelationKind,
   type DailyBalanceDay,
 } from '../../domain/binhHoanh';
@@ -205,7 +205,8 @@ function TuHoaBalanceSection({ chart, lunarYear, lunarMonth, lunarDay, isLeap, d
     if (!onOverlay) return;
     if (!daily || !today) { onOverlay(null); return; }
     onOverlay({ dayPalace: today.row.branchIndex, label: `Nhật hạn ${today.row.lunarDay}/${today.row.lunarMonth} âm`,
-      flights: today.phiKhi.filter((p) => !p.tuHoa).map((p) => ({ to: p.flight.toPalaceIndex!, type: p.flight.type, star: p.flight.star, phatTuong: p.level !== 'none' })) });
+      lines: today.phiKhi.filter((p) => !p.tuHoa).map((p) => ({ from: p.flight.fromPalaceIndex!, to: p.flight.toPalaceIndex!, type: p.flight.type,
+        star: p.flight.star, phatTuong: p.level !== 'none', result: phiKhiResult(p) })) });
   }, [onOverlay, daily, today]);
   useEffect(() => () => onOverlay?.(null), [onOverlay]);
   useEffect(() => { if (daily) setFocusPalace(null); }, [daily, reviewDate]);

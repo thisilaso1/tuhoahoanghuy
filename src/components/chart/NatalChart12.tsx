@@ -1,6 +1,7 @@
 import type { AnnualLimitState } from '../../domain/annualLimits';
 import React, { useEffect, useRef, useState } from 'react';
 import type { NhatHanOverlay } from './nhatHanOverlay';
+import { collectLayeredTransformations } from '../../domain/dailyLimits';
 import { BRANCHES, NatalChart, STEMS } from '../../domain/types';
 import { PalaceCell } from './PalaceCell';
 import { calculateAllFlyingTransformations, FlyingTransformation, getAnnualTransformations, getBirthYearTransformations, getTransformationsForStem, TuHoaSchool } from '../../domain/tuHoaEngine';
@@ -19,9 +20,11 @@ export interface ChartLayerVisibility {
   showAnnualPhiHoa?: boolean;
   /** Khâm Thiên: mark the Tứ Hóa of the selected lunar month's stem (Phi Hóa Nguyệt hạn). */
   showMonthlyPhiHoa?: boolean;
+  /** Khâm Thiên: mark the Tứ Hóa of the current Đại vận palace's stem (Phi Hóa Đại vận). */
+  showDecadePhiHoa?: boolean;
 }
 
-export interface PeriodHua { type: 'Lộc' | 'Quyền' | 'Khoa' | 'Kỵ'; star: string; layer: 'LN' | 'NH'; stem: string }
+export interface PeriodHua { type: 'Lộc' | 'Quyền' | 'Khoa' | 'Kỵ'; star: string; layer: 'DV' | 'LN' | 'NH'; stem: string }
 export type ChartTheme = 'paper' | 'parchment' | 'night';
 
 interface NatalChart12Props {
@@ -144,6 +147,13 @@ export const NatalChart12: React.FC<NatalChart12Props> = ({
     : [];
   // Phi Hóa Lưu niên (Can năm xem) and Nguyệt hạn (Can tháng đang chọn), from the existing Tứ Hóa tables.
   const periodHuas: Array<PeriodHua & { palaceIndex: number }> = [];
+  if (school === 'kham_thien' && layers.showDecadePhiHoa) {
+    const decadeIndex = (() => { try { return collectLayeredTransformations(chart, chart.forecastYear, selectedLunarMonth).decadePalaceIndex; } catch { return null; } })();
+    const decadeStem = decadeIndex === null ? null : chart.palaces[decadeIndex]?.stem;
+    if (decadeStem) for (const item of getTransformationsForStem(chart, decadeStem, 'kham_thien')) {
+      periodHuas.push({ type: item.type, star: item.star, layer: 'DV', stem: decadeStem, palaceIndex: item.palaceIndex });
+    }
+  }
   if (school === 'kham_thien' && layers.showAnnualPhiHoa) {
     for (const item of getAnnualTransformations(chart, chart.forecastYear, 'kham_thien')) {
       periodHuas.push({ type: item.type, star: item.star, layer: 'LN', stem: chart.forecastCanChi.stem, palaceIndex: item.palaceIndex });
@@ -192,8 +202,9 @@ export const NatalChart12: React.FC<NatalChart12Props> = ({
         <button type="button" onClick={toggleNhatHan} aria-pressed={showNhatHan}
           className={`rounded-full border px-3 py-1 font-semibold ${showNhatHan ? 'border-amber-400 bg-amber-400/20 text-amber-700' : 'border-stone-400/50 opacity-80'}`}>
           {showNhatHan ? '● Đang kẻ' : '○ Đã tắt'} đường phi khí {nhatHanOverlay.label} · {chart.palaces[nhatHanOverlay.dayPalace].name}</button>
-        {showNhatHan && nhatHanOverlay.flights.map((f, i) => <span key={i} className="rounded-full border px-2 py-0.5" style={{ borderColor: HOA_STROKE[f.type], color: HOA_STROKE[f.type] }}>
-          {HOA_SYMBOL[f.type]} {f.type} → {chart.palaces[f.to].name}{f.phatTuong ? '' : ' (đi qua)'}</span>)}
+        {showNhatHan && (nhatHanOverlay.lines.length ? nhatHanOverlay.lines.map((f, i) => <span key={i} className="rounded-full border px-2 py-0.5" style={{ borderColor: HOA_STROKE[f.type], color: HOA_STROKE[f.type] }}>
+          {HOA_SYMBOL[f.type]} {f.type} → {chart.palaces[f.to].name} = {f.result}{f.phatTuong ? '' : ' (đi qua)'}</span>)
+          : <span className="opacity-70">Can cung Nhật hạn đều tự hóa, không phi sang cung khác</span>)}
       </div>}
       <div ref={chartRef} className="palace-grid w-full">
         {/* 12 Cung xung quanh */}
@@ -421,32 +432,37 @@ export const NatalChart12: React.FC<NatalChart12Props> = ({
           {dayOverlay && (() => {
             const cell = (index: number) => { const [row, col] = BRANCH_GRID[index];
               return { x: ((col - 1) * 250 + 32) / 1.064 + 4, y: ((row - 1) * 250 + 32) / 1.064 + 4, w: 250 / 1.064 - 8, h: 250 / 1.064 - 8 }; };
-            const targets = [...new Set(dayOverlay.flights.map((f) => f.to))];
+            const targets = [...new Set(dayOverlay.lines.map((f) => f.to))];
             const day = cell(dayOverlay.dayPalace);
+            const halo = theme === 'night' ? '#0A111C' : '#ffffff';
             return <g className="nhat-han-overlay">
               <defs>{(['Lộc', 'Quyền', 'Khoa', 'Kỵ'] as const).map((kind) => <marker key={kind} id={`nh-arrow-${kind}`} markerWidth="7" markerHeight="7" refX="5.5" refY="3.5" orient="auto">
                 <path d="M0,0 L7,3.5 L0,7 Z" fill={HOA_STROKE[kind]} /></marker>)}</defs>
-              {targets.map((to) => { const c = cell(to); const fs = dayOverlay.flights.filter((f) => f.to === to); const color = HOA_STROKE[fs[0].type];
+              {targets.map((to) => { const c = cell(to); const fs = dayOverlay.lines.filter((f) => f.to === to); const color = HOA_STROKE[fs[0].type];
                 const strong = fs.some((f) => f.phatTuong);
-                return <rect key={'t' + to} x={c.x} y={c.y} width={c.w} height={c.h} rx={10} fill={color} fillOpacity={strong ? 0.16 : 0.07}
-                  stroke={color} strokeWidth={strong ? 6 : 3} strokeDasharray={strong ? undefined : '10 6'} />; })}
-              <rect x={day.x} y={day.y} width={day.w} height={day.h} rx={10} fill="#f2c66d" fillOpacity={0.18} stroke="#d4a017" strokeWidth={7} />
+                return <g key={'t' + to}>
+                  <rect x={c.x} y={c.y} width={c.w} height={c.h} rx={10} fill={color} fillOpacity={strong ? 0.12 : 0.05}
+                    stroke={color} strokeWidth={strong ? 7 : 3.5} strokeDasharray={strong ? undefined : '12 7'} />
+                  {fs.map((f, k) => <text key={k} x={c.x + c.w / 2} y={c.y + c.h - 12 - (fs.length - 1 - k) * 18} textAnchor="middle" fontSize="12.5" fontWeight="bold"
+                    fill={HOA_STROKE[f.type]} stroke={halo} strokeWidth={4} paintOrder="stroke">{f.result}{f.phatTuong ? '' : ' · đi qua'}</text>)}
+                </g>; })}
+              <rect x={day.x} y={day.y} width={day.w} height={day.h} rx={10} fill="#f2c66d" fillOpacity={0.16} stroke="#d4a017" strokeWidth={4} strokeDasharray="6 5" />
               <text x={day.x + day.w / 2} y={day.y + day.h - 10} textAnchor="middle" fontSize="15" fontWeight="bold" fill="#b7791f"
-                stroke={theme === 'night' ? '#0A111C' : '#ffffff'} strokeWidth={4} paintOrder="stroke">{dayOverlay.label}</text>
-              {dayOverlay.flights.map((f, i) => {
-                const start = getPalaceEdgePoint(dayOverlay.dayPalace, 'inner'); const end = getPalaceEdgePoint(f.to, 'inner');
-                const bend = (i - (dayOverlay.flights.length - 1) / 2) * 60;
+                stroke={halo} strokeWidth={4} paintOrder="stroke">{dayOverlay.label}</text>
+              {dayOverlay.lines.map((f, i) => {
+                const start = getPalaceEdgePoint(f.from, 'inner'); const end = getPalaceEdgePoint(f.to, 'inner');
+                const bend = (i - (dayOverlay.lines.length - 1) / 2) * 50;
                 const cx = 500 + bend, cy = 500 - bend;
-                // Nhãn gần cung đích; nhiều Hóa cùng về một cung thì lùi nhãn dọc theo đường để không chồng nhau.
-                const sameTarget = dayOverlay.flights.slice(0, i).filter((other) => other.to === f.to).length;
+                // Nhãn gần cung nhận; nhiều Hóa cùng về một cung thì lùi nhãn dọc theo đường để không chồng nhau.
+                const sameTarget = dayOverlay.lines.slice(0, i).filter((other) => other.to === f.to).length;
                 const t = 0.72 - sameTarget * 0.2;
                 const bx = (1 - t) ** 2 * start.x + 2 * (1 - t) * t * cx + t * t * end.x, by = (1 - t) ** 2 * start.y + 2 * (1 - t) * t * cy + t * t * end.y;
                 const color = HOA_STROKE[f.type];
                 return <g key={'f' + i}>
-                  <title>{`${dayOverlay.label}: phi ${f.type} (${f.star}) → ${chart.palaces[f.to].name}${f.phatTuong ? ' · phát tượng' : ' · chỉ là khí đi qua'}`}</title>
+                  <title>{`${dayOverlay.label}: ${chart.palaces[f.from].name} phi ${f.type} (${f.star}) → ${chart.palaces[f.to].name} = ${f.result}${f.phatTuong ? ' · phát tượng' : ' · chỉ là khí đi qua'}`}</title>
                   <path d={`M ${start.x} ${start.y} Q ${cx} ${cy}, ${end.x} ${end.y}`} fill="none" stroke={color} strokeWidth={f.phatTuong ? 6 : 3.5}
                     strokeDasharray={f.phatTuong ? undefined : '10 7'} strokeLinecap="round" markerEnd={`url(#nh-arrow-${f.type})`} />
-                  <rect x={bx - 44} y={by - 15} width={88} height={30} rx={15} fill={theme === 'night' ? '#0A111C' : '#ffffff'} stroke={color} strokeWidth={2.5} />
+                  <rect x={bx - 44} y={by - 15} width={88} height={30} rx={15} fill={halo} stroke={color} strokeWidth={2.5} />
                   <text x={bx} y={by + 5} textAnchor="middle" fontSize="14" fontWeight="bold" fill={color}>{HOA_SYMBOL[f.type]} {f.type}</text>
                 </g>; })}
             </g>;

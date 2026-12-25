@@ -10,7 +10,7 @@ import type { NatalChart } from '../../domain/types';
 import { PalaceRing, type Arrow } from './BinhHoanhAnalysis';
 import { Fold } from '../common/Fold';
 import type { NhatHanOverlay } from './nhatHanOverlay';
-import { dailyBalanceFlow } from '../../domain/binhHoanh';
+import { dailyBalanceFlow, phiKhiResult } from '../../domain/binhHoanh';
 
 const LETTER_BG: Record<Letter, string> = { A: '#34c58a', B: '#e7b23c', C: '#3f7fd8', D: '#e2546c' };
 const WEIGHTS_KEY = 'hoai_nguyet_khi_hoa_weights';
@@ -76,7 +76,8 @@ export function KhiHoaNhatHanPanel({ chart, lunarYear, lunarMonth, isLeap, month
       const day = dailyBalanceFlow(chart, lunarYear, lunarMonth, monthlyMethod).days.find((d) => d.row.lunarDay === selectedDay);
       if (!day) return;
       onNhatHanOverlay({ dayPalace: day.row.branchIndex, label: `Nhật hạn ${day.row.lunarDay}/${day.row.lunarMonth} âm`,
-        flights: day.phiKhi.filter((p) => !p.tuHoa).map((p) => ({ to: p.flight.toPalaceIndex!, type: p.flight.type, star: p.flight.star, phatTuong: p.level !== 'none' })) });
+        lines: day.phiKhi.filter((p) => !p.tuHoa).map((p) => ({ from: p.flight.fromPalaceIndex!, to: p.flight.toPalaceIndex!, type: p.flight.type,
+          star: p.flight.star, phatTuong: p.level !== 'none', result: phiKhiResult(p) })) });
     } catch { /* ignore */ }
   }, [onNhatHanOverlay, selectedDay, chart, lunarYear, lunarMonth, monthlyMethod, isLeap]);
   const layerTerms = (qi: PalaceQi, layer: QiEvent['layer']) => qi.terms.filter((t) => t.layer === layer);

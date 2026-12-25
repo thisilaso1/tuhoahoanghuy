@@ -470,6 +470,12 @@ export interface DailyBalanceDay {
 
 // Nhật hạn phi khí (giáo trình tr.58–60): khí phi đi là dụng (động); cung đích có Hóa làm thể (Sinh niên, hoặc Hóa của
 // Đại vận / Lưu niên / Nguyệt hạn tại cung) thì động gặp tĩnh → phát tượng vào ngày đó. Không có thể thì chỉ là khí đi qua.
+const ORIGIN_SHORT: Partial<Record<HoaOrigin, string>> = { SINH_HOA: 'SN', DAI_HAN: 'ĐV', LUU_NIEN: 'LN', NGUYET_HAN: 'NH' };
+/** Khí tại cung nhận sau khi cung Nhật hạn phi tới: chữ phi tới + các Hóa có sẵn (ghi lớp), ví dụ "A + D(LN)". */
+export function phiKhiResult(p: { flight: HoaTerm; the: HoaTerm[] }): string {
+  return [p.flight.letter, ...p.the.map((t) => `${t.letter}(${ORIGIN_SHORT[t.origin] ?? t.origin})`)].join(' + ');
+}
+
 export interface PhiKhi {
   flight: HoaTerm; // cung Nhật hạn phi đi
   tuHoa: boolean; // sao hóa nằm ngay tại cung Nhật hạn (Tự Hóa ly tâm)
