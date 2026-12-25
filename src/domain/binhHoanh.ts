@@ -258,9 +258,9 @@ const letterCounts = (terms: HoaTerm[]) => {
 /** Finds bình hoành between palaces with Tứ Hóa letters A/B/C/D, completing a side with its own Phi Hóa xuất. */
 export function findTuHoaBalances(
   chart: NatalChart, lunarYear: number, lunarMonth: number,
-  options: { layers?: TransformationLayer[]; includeMonth?: boolean; diKhiFrom?: number[] } = {},
+  options: { layers?: TransformationLayer[]; includeMonth?: boolean; diKhi?: HoaTerm[] } = {},
 ): TuHoaBalance[] {
-  const { layers: chosen = ['NGUYEN_CUC'], includeMonth = true, diKhiFrom = [] } = options;
+  const { layers: chosen = ['NGUYEN_CUC'], includeMonth = true, diKhi = [] } = options;
   const name = (index: number) => chart.palaces.find((p) => p.index === index)?.name ?? String(index);
   const intrinsic = new Map<number, HoaTerm[]>(chart.palaces.map((p) => [p.index, []]));
   const { layers } = collectLayeredTransformations(chart, lunarYear, lunarMonth);
@@ -277,15 +277,8 @@ export function findTuHoaBalances(
       description: `Tự Hóa: can ${edge.sourceStem} cung ${edge.sourcePalaceName} tự hóa ${edge.type} (${edge.star})` });
   }
   const outgoing = (palace: number) => edges.filter((e) => e.sourcePalaceIndex === palace && e.mode !== 'ly_tam');
-  // Di khí: cung vận thể (cung Nhật hạn của ngày) phi Hóa theo can cung đi, cung nhận ghi nhận Hóa ấy vào khí của mình.
-  // Chỉ một bước từ cung vận thể, không xâu chuỗi tiếp.
-  for (const from of diKhiFrom) {
-    for (const e of outgoing(from)) {
-      intrinsic.get(e.targetPalaceIndex)!.push({ letter: HOA_LETTERS[e.type], type: e.type, star: e.star, origin: 'DI_KHI',
-        fromPalaceIndex: from, toPalaceIndex: e.targetPalaceIndex,
-        description: `Di khí: ${e.sourcePalaceName} là cung Nhật hạn (vận thể), can ${e.sourceStem} phi ${e.type} (${e.star}) nhập ${e.targetPalaceName}` });
-    }
-  }
+  // Di khí nhập (xem collectDiKhi): cung nhận ghi thêm Hóa ấy.
+  for (const term of diKhi) intrinsic.get(term.toPalaceIndex!)!.push(term);
   const alreadyIn = (palace: number, from: number, type: TransformationType) =>
     intrinsic.get(palace)!.some((t) => t.origin === 'DI_KHI' && t.fromPalaceIndex === from && t.type === type);
   const received = (from: number, to: number): HoaTerm[] => outgoing(from).filter((e) => e.targetPalaceIndex === to && !alreadyIn(to, from, e.type)).map((e) => ({
@@ -432,31 +425,47 @@ export function findArtificialBalances(
 }
 
 // ─── Nhật hạn di khí ─────────────────────────────────────────────────────────────────────────────────
-// Mỗi ngày Nhật hạn dời một cung (mùng 1 ở cung khởi Nguyệt hạn, thuận địa chi). Hóa khí của cả bốn lớp
-// Sinh niên + Đại vận + Lưu niên + Nguyệt hạn được cộng vào cung như ở chế độ A·B·C·D. Thêm Di khí: cung Nhật hạn của ngày
-// là vận thể, can cung đó phi Hóa sang cung nào thì cung đó nhận Hóa ấy (ví dụ ngày Nhật hạn ở Thiên Di can Kỷ: Kỵ Văn Khúc
-// nhập Phu Thê → Phu Thê có thêm Kỵ). Mỗi ngày giữ các quan hệ có cung Nhật hạn hoặc có Hóa di khí tham gia.
+// Mỗi ngày Nhật hạn dời một cung (mùng 1 ở cung khởi Nguyệt hạn, thuận địa chi). Hóa khí cộng đủ Sinh niên + Đại vận
+// + Lưu niên + Nguyệt hạn. Di khí: cung đang mang Hóa của vận (Đại hạn / Lưu niên / Nguyệt hạn) là vận thể, can cung đó
+// phi Hóa sang cung nào thì cung ấy nhận di khí — cung nhận là cung bị tác động, ngày ứng là ngày Nhật hạn rơi vào cung đó.
+// Ví dụ Mai Thị Hương Giang (21/04/1999 giờ Tỵ, nữ), tháng 11/2026: Thiên Di mang Kỵ Đại hạn, can Kỷ phi Kỵ Văn Khúc
+// nhập Phu Thê → Phu Thê bị tác động, ứng vào các ngày Nhật hạn tại Phu Thê. Chỉ một bước, không xâu chuỗi tiếp.
 
-export interface DailyBalanceDay { row: DailyLimitRow; balances: TuHoaBalance[]; diKhi: HoaTerm[] }
+const VAN_ORIGINS = new Set<HoaOrigin>(['DAI_HAN', 'LUU_NIEN', 'NGUYET_HAN']);
+
+/** Các Hóa di khí trong tháng: từ cung mang Hóa vận (theo các lớp đang chọn) phi sang cung nhận. */
+export function collectDiKhi(chart: NatalChart, lunarYear: number, lunarMonth: number,
+  layers: TransformationLayer[] = ['NGUYEN_CUC', 'DAI_HAN', 'LUU_NIEN', 'NGUYET_HAN']): HoaTerm[] {
+  const held = new Map<number, string[]>();
+  for (const item of collectLayeredTransformations(chart, lunarYear, lunarMonth).layers) {
+    const origin = LAYER_ORIGIN[item.layer];
+    if (!layers.includes(item.layer) || !VAN_ORIGINS.has(origin)) continue;
+    held.set(item.palaceIndex, [...(held.get(item.palaceIndex) ?? []), `${HOA_ORIGIN_LABELS[origin]} ${HOA_LETTERS[item.type]} (${item.star})`]);
+  }
+  const edges = calculateAllFlyingTransformations(chart, 'kham_thien');
+  return [...held.entries()].sort((a, b) => a[0] - b[0]).flatMap(([from, causes]) => edges
+    .filter((e) => e.sourcePalaceIndex === from && e.mode !== 'ly_tam').map((e) => ({
+      letter: HOA_LETTERS[e.type], type: e.type, star: e.star, origin: 'DI_KHI' as const, fromPalaceIndex: from, toPalaceIndex: e.targetPalaceIndex,
+      description: `Di khí: ${e.sourcePalaceName} mang ${causes.join(', ')} → can ${e.sourceStem} phi ${e.type} (${e.star}) nhập ${e.targetPalaceName}`,
+    })));
+}
+
+export interface DailyBalanceDay {
+  row: DailyLimitRow;
+  balances: TuHoaBalance[]; // quan hệ bình hoành có cung Nhật hạn (đã tính di khí)
+  diKhi: HoaTerm[]; // di khí cung Nhật hạn nhận: có thì đây là ngày ứng của cung bị tác động
+}
 
 export function dailyBalanceFlow(
   chart: NatalChart, lunarYear: number, lunarMonth: number, method: MonthlyLimitMethod = 'tieu_han',
   layers: TransformationLayer[] = ['NGUYEN_CUC', 'DAI_HAN', 'LUU_NIEN', 'NGUYET_HAN'],
-): { all: TuHoaBalance[]; days: DailyBalanceDay[] } {
-  const all = findTuHoaBalances(chart, lunarYear, lunarMonth, { layers, includeMonth: true });
+): { all: TuHoaBalance[]; diKhi: HoaTerm[]; days: DailyBalanceDay[] } {
+  const diKhi = collectDiKhi(chart, lunarYear, lunarMonth, layers);
+  const all = findTuHoaBalances(chart, lunarYear, lunarMonth, { layers, includeMonth: true, diKhi });
   const { rows } = calculateDailyLimits(chart, lunarYear, lunarMonth, method);
-  const byPalace = new Map<number, TuHoaBalance[]>();
-  const forPalace = (palace: number) => {
-    if (!byPalace.has(palace)) {
-      const balances = findTuHoaBalances(chart, lunarYear, lunarMonth, { layers, includeMonth: true, diKhiFrom: [palace] });
-      byPalace.set(palace, balances.filter((b) => b.left === palace || b.right === palace
-        || [...b.leftTerms, ...b.rightTerms].some((t) => t.origin === 'DI_KHI')));
-    }
-    return byPalace.get(palace)!;
-  };
-  const edges = calculateAllFlyingTransformations(chart, 'kham_thien');
-  const diKhiOf = (palace: number): HoaTerm[] => edges.filter((e) => e.sourcePalaceIndex === palace && e.mode !== 'ly_tam').map((e) => ({
-    letter: HOA_LETTERS[e.type], type: e.type, star: e.star, origin: 'DI_KHI' as const, fromPalaceIndex: palace, toPalaceIndex: e.targetPalaceIndex,
-    description: `Di khí: ${e.sourcePalaceName} là cung Nhật hạn (vận thể), can ${e.sourceStem} phi ${e.type} (${e.star}) nhập ${e.targetPalaceName}` }));
-  return { all, days: rows.map((row) => ({ row, balances: forPalace(row.branchIndex), diKhi: diKhiOf(row.branchIndex) })) };
+  return { all, diKhi, days: rows.map((row) => ({
+    row,
+    balances: all.filter((b) => b.left === row.branchIndex || b.right === row.branchIndex),
+    diKhi: diKhi.filter((t) => t.toPalaceIndex === row.branchIndex),
+  })) };
 }

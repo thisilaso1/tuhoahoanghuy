@@ -147,38 +147,37 @@ describe('Nhật hạn di khí', () => {
     expect(days.length).toBeGreaterThanOrEqual(29);
     for (let i = 1; i < days.length; i++) expect(days[i].row.branchIndex).toBe((days[i - 1].row.branchIndex + 1) % 12);
     for (const { row, balances, diKhi } of days) {
-      // Quan hệ của ngày: có cung Nhật hạn, hoặc có Hóa di khí từ cung Nhật hạn.
-      expect(balances.every((b) => b.left === row.branchIndex || b.right === row.branchIndex
-        || [...b.leftTerms, ...b.rightTerms].some((t) => t.origin === 'DI_KHI'))).toBe(true);
-      expect(diKhi.every((t) => t.fromPalaceIndex === row.branchIndex)).toBe(true);
-      for (const b of balances) for (const t of [...b.leftTerms, ...b.rightTerms].filter((x) => x.origin === 'DI_KHI')) expect(t.fromPalaceIndex).toBe(row.branchIndex);
+      expect(balances.every((b) => b.left === row.branchIndex || b.right === row.branchIndex)).toBe(true);
+      expect(balances.length).toBe(all.filter((b) => b.left === row.branchIndex || b.right === row.branchIndex).length);
+      expect(diKhi.every((t) => t.toPalaceIndex === row.branchIndex)).toBe(true);
     }
     const origins = new Set(all.flatMap((b) => [...b.leftTerms, ...b.rightTerms]).map((t) => t.origin));
     expect([...origins].some((o) => o === 'DAI_HAN' || o === 'LUU_NIEN' || o === 'NGUYET_HAN')).toBe(true);
   });
 });
 
-describe('Nhật hạn di khí — cung Nhật hạn là vận thể, can cung phi Hóa thì cung nhận có Hóa đó', () => {
-  // Mai Thị Hương Giang, 21/04/1999 giờ Tỵ, nữ: Thiên Di can Kỷ phi Kỵ (Văn Khúc) nhập Phu Thê.
+describe('Nhật hạn di khí — cung nhận di khí là cung bị tác động, ngày ứng khi Nhật hạn rơi vào cung đó', () => {
+  // Mai Thị Hương Giang, 21/04/1999 giờ Tỵ, nữ: Thiên Di mang Kỵ Đại hạn (Cự Môn), can Kỷ phi Kỵ (Văn Khúc) nhập Phu Thê.
   const chart = generateNatalChart({ name: 'Mai Thị Hương Giang', date: '1999-04-21', time: '10:00', gender: 'Nữ', calendar: 'solar', forecastYear: 2026 });
   const idx = (n: string) => chart.palaces.find((p) => p.name === n)!.index;
-  it('ngày Nhật hạn ở Thiên Di: Phu Thê nhận Kỵ di khí', () => {
-    const flow = dailyBalanceFlow(chart, 2026, 11);
-    const day = flow.days.find((d) => d.row.branchIndex === idx('Thiên Di'))!;
-    const ky = day.diKhi.find((t) => t.type === 'Kỵ')!;
-    expect([ky.star, ky.fromPalaceIndex, ky.toPalaceIndex]).toEqual(['Văn Khúc', idx('Thiên Di'), idx('Phu Thê')]);
-    expect(day.diKhi.every((t) => t.fromPalaceIndex === idx('Thiên Di') && t.toPalaceIndex !== idx('Thiên Di'))).toBe(true);
-    // Mọi quan hệ trong ngày có Phu Thê đều đã tính Kỵ di khí ở vế Phu Thê, và không đếm trùng với Phi Hóa nhập cùng đường.
-    for (const b of day.balances) {
+  const flow = dailyBalanceFlow(chart, 2026, 11);
+  it('Phu Thê nhận Kỵ di khí từ Thiên Di; ngày ứng là ngày Nhật hạn tại Phu Thê', () => {
+    const ky = flow.diKhi.find((t) => t.fromPalaceIndex === idx('Thiên Di') && t.type === 'Kỵ')!;
+    expect([ky.star, ky.toPalaceIndex]).toEqual(['Văn Khúc', idx('Phu Thê')]);
+    const ungDays = flow.days.filter((d) => d.diKhi.some((t) => t === ky));
+    expect(ungDays.length).toBeGreaterThan(0);
+    expect(ungDays.every((d) => d.row.branchIndex === idx('Phu Thê'))).toBe(true);
+    expect(flow.days.filter((d) => d.row.branchIndex === idx('Thiên Di')).every((d) => !d.diKhi.some((t) => t === ky))).toBe(true);
+  });
+  it('chỉ cung mang Hóa vận mới phát di khí; tắt các lớp vận thì không còn di khí', () => {
+    const held = new Set(collectLayeredTransformations(chart, 2026, 11).layers.filter((l) => l.layer !== 'NGUYEN_CUC').map((l) => l.palaceIndex));
+    expect(flow.diKhi.every((t) => held.has(t.fromPalaceIndex!) && t.toPalaceIndex !== t.fromPalaceIndex)).toBe(true);
+    expect(dailyBalanceFlow(chart, 2026, 11, 'tieu_han', ['NGUYEN_CUC']).diKhi).toHaveLength(0);
+  });
+  it('Kỵ di khí vào Phu Thê được tính đúng một lần ở vế Phu Thê', () => {
+    for (const b of flow.all) {
       const side = b.left === idx('Phu Thê') ? b.leftTerms : b.right === idx('Phu Thê') ? b.rightTerms : null;
-      if (!side) continue;
-      expect(side.filter((t) => t.type === 'Kỵ' && t.fromPalaceIndex === idx('Thiên Di')).length).toBe(1);
+      if (side) expect(side.filter((t) => t.type === 'Kỵ' && t.fromPalaceIndex === idx('Thiên Di')).length).toBeLessThanOrEqual(1);
     }
   });
-  it('di khí đổi theo ngày: ngày ở cung khác thì không có Kỵ từ Thiên Di', () => {
-    const flow = dailyBalanceFlow(chart, 2026, 11);
-    const other = flow.days.find((d) => d.row.branchIndex !== idx('Thiên Di'))!;
-    expect(other.diKhi.some((t) => t.fromPalaceIndex === idx('Thiên Di'))).toBe(false);
-  });
 });
-

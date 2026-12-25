@@ -200,9 +200,9 @@ function TuHoaBalanceSection({ chart, lunarYear, lunarMonth, lunarDay, isLeap, d
   const dayPalace = today?.row.branchIndex ?? null;
   useEffect(() => { if (daily) setFocusPalace(null); }, [daily, reviewDate]);
   // Nhật hạn di khí: hiện mọi quan hệ của ngày (có cung Nhật hạn hoặc có Hóa di khí); bấm cung để lọc.
-  const focusPalace = pickedPalace === -1 ? null : pickedPalace;
+  const focusPalace = pickedPalace === -1 ? null : pickedPalace ?? dayPalace;
   const balances = useMemo(() => {
-    if (flow) return today?.balances ?? [];
+    if (flow) return flow.all;
     try { return findTuHoaBalances(chart, lunarYear, lunarMonth, { layers, includeMonth: !isLeap }); } catch { return []; }
   }, [flow, today, chart, lunarYear, lunarMonth, layers, isLeap]);
   const name = (index: number) => chart.palaces.find((p) => p.index === index)?.name ?? '';
@@ -235,29 +235,37 @@ function TuHoaBalanceSection({ chart, lunarYear, lunarMonth, lunarDay, isLeap, d
     </div>
     {daily && (isLeap ? <p className="text-sm">Chưa có quy tắc Nhật hạn cho tháng nhuận.</p> : flow && <>
       <p className="text-sm">Nhật hạn {lunarText}: <strong>{today ? name(today.row.branchIndex) : '—'}</strong>
-        {today && ` · ${today.balances.length} quan hệ bình hoành trong ngày`}</p>
-      {today && today.diKhi.length > 0 && <div className="text-xs">
-        <span className="opacity-80">Di khí từ {name(today.row.branchIndex)} (can {chart.palaces.find((p) => p.index === today.row.branchIndex)?.stem}): </span>
-        {today.diKhi.map((t, i) => <span key={i} className="mr-2 inline-flex items-center gap-1" title={t.description}>
-          <span className="rounded-full px-1.5 font-semibold text-slate-950" style={{ background: LETTER_COLORS[t.letter] }}>{t.letter}</span>
-          {t.type} ({t.star}) → <strong>{name(t.toPalaceIndex!)}</strong> nhận</span>)}
-      </div>}
+        {today && ` · ${today.balances.length} quan hệ bình hoành có cung này`}</p>
+      {today && (today.diKhi.length > 0
+        ? <div className="rounded border border-rose-300/40 bg-rose-500/10 p-2 text-xs">
+          <strong>Ngày ứng:</strong> Nhật hạn rơi vào {name(today.row.branchIndex)} — cung bị tác động, nhận di khí:
+          <ul className="mt-1 space-y-0.5">{today.diKhi.map((t, i) => <li key={i} className="flex flex-wrap items-center gap-1">
+            <span className="rounded-full px-1.5 font-semibold text-slate-950" style={{ background: LETTER_COLORS[t.letter] }}>{t.letter}</span>
+            <span>{t.description}</span></li>)}</ul></div>
+        : <p className="text-xs opacity-70">{name(today.row.branchIndex)} không nhận di khí trong tháng này — không phải ngày ứng.</p>)}
+      {flow.diKhi.length > 0 && <details className="text-xs"><summary className="cursor-pointer opacity-80">Các cung bị tác động trong tháng (nhận di khí) và ngày ứng</summary>
+        <ul className="mt-1 space-y-0.5">{[...new Set(flow.diKhi.map((t) => t.toPalaceIndex!))].map((palace) => <li key={palace}>
+          <strong>{name(palace)}</strong>: {flow.diKhi.filter((t) => t.toPalaceIndex === palace).map((t) => `${t.letter} từ ${name(t.fromPalaceIndex!)}`).join(', ')}
+          {' · ứng ngày '}{flow.days.filter((d) => d.row.branchIndex === palace).map((d) => `${d.row.lunarDay}/${d.row.lunarMonth} (${d.row.solarDate.split('-').reverse().slice(0, 2).join('/')})`).join(', ')}</li>)}</ul>
+      </details>}
       <div className="flex flex-wrap gap-1" role="list" aria-label="Nhật hạn trong tháng">
-        {flow.days.map(({ row, balances: dayBalances }) => <button key={row.lunarDay} type="button" role="listitem"
-          onClick={() => setReviewDate(row.solarDate)} title={`${row.solarDate.split('-').reverse().join('/')} · ${row.palaceName} · ${dayBalances.length} quan hệ`}
-          className={`min-w-[3.4rem] rounded border px-1 py-0.5 text-left text-[11px] leading-tight ${row.lunarDay === lunarDay ? 'border-amber-300 bg-amber-500/15' : dayBalances.length ? 'border-emerald-400/40' : 'border-white/10 opacity-70'}`}>
+        {flow.days.map(({ row, balances: dayBalances, diKhi: dayDiKhi }) => <button key={row.lunarDay} type="button" role="listitem"
+          onClick={() => setReviewDate(row.solarDate)} title={`${row.solarDate.split('-').reverse().join('/')} · ${row.palaceName} · ${dayBalances.length} quan hệ${dayDiKhi.length ? ' · ngày ứng (nhận di khí)' : ''}`}
+          className={`min-w-[3.4rem] rounded border px-1 py-0.5 text-left text-[11px] leading-tight ${row.lunarDay === lunarDay ? 'border-amber-300 bg-amber-500/15' : dayDiKhi.length ? 'border-rose-400/50' : dayBalances.length ? 'border-emerald-400/40' : 'border-white/10 opacity-70'}`}>
           <div className="font-semibold">{row.lunarDay}/{row.lunarMonth}{dayBalances.length ? <span className="ml-1 text-emerald-300">●{dayBalances.length}</span> : null}</div>
-          <div>{row.palaceName}</div></button>)}
+          <div>{row.palaceName}</div>
+          {dayDiKhi.length > 0 && <div className="flex gap-0.5" title="Ngày ứng: cung Nhật hạn nhận di khí">{dayDiKhi.map((t, i) =>
+            <span key={i} className="rounded-full px-1 text-[9px] font-bold text-slate-950" style={{ background: LETTER_COLORS[t.letter] }}>{t.letter}</span>)}</div>}</button>)}
       </div>
     </>)}
-    <p className="text-xs opacity-75">{daily && 'Nhật hạn dời mỗi ngày một cung (mùng 1 tại cung khởi Nguyệt hạn). Hóa khí cộng đủ Sinh niên, Đại vận, Lưu niên, Nguyệt hạn. Di khí: cung Nhật hạn là vận thể, can cung đó phi Hóa sang cung nào thì cung đó nhận thêm Hóa ấy (viền nét đứt). '}Mỗi cung gồm Sinh Hóa (và lớp đã chọn) cùng Tự Hóa; hai cung có Phi Hóa nối nhau thì cung nhận được cộng Hóa phi nhập.
+    <p className="text-xs opacity-75">{daily && 'Nhật hạn dời mỗi ngày một cung (mùng 1 tại cung khởi Nguyệt hạn). Hóa khí cộng đủ Sinh niên, Đại vận, Lưu niên, Nguyệt hạn. Di khí: cung mang Hóa của vận phi Hóa theo can cung sang cung nào thì cung đó nhận di khí (viền nét đứt) — là cung bị tác động; ngày ứng là ngày Nhật hạn rơi vào cung đó (viền đỏ). '}Mỗi cung gồm Sinh Hóa (và lớp đã chọn) cùng Tự Hóa; hai cung có Phi Hóa nối nhau thì cung nhận được cộng Hóa phi nhập.
       Vế thiếu Hóa nào sẽ bổ khuyết bằng Phi Hóa xuất cùng loại của chính can cung đó (viền trắng).</p>
 
     <div className="grid gap-3 lg:grid-cols-[480px_1fr]">
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full max-w-[480px]" role="img" aria-label="Sơ đồ bình hoành theo Tứ Hóa">
         {shown.map((b, i) => { const [x1, y1] = center(b.left); const [x2, y2] = center(b.right);
           return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke={b.completed ? '#f2c66d' : '#7dd3a7'} strokeWidth={2} opacity={0.9} />; })}
-        {today && flow && today.diKhi.map((t, i) => { const [x1, y1] = center(t.fromPalaceIndex!); const [x2, y2] = center(t.toPalaceIndex!);
+        {flow && (today?.diKhi ?? []).map((t, i) => { const [x1, y1] = center(t.fromPalaceIndex!); const [x2, y2] = center(t.toPalaceIndex!);
           return <line key={'dk' + i} x1={x1} y1={y1} x2={x2} y2={y2} stroke={LETTER_COLORS[t.letter]} strokeWidth={1.5} strokeDasharray="3 3" opacity={0.75} />; })}
         {(focusTerm?.origin === 'PHI_XUAT' || focusTerm?.origin === 'DI_KHI') && focusTerm.fromPalaceIndex !== null && focusTerm.toPalaceIndex !== null && (() => {
           const [x1, y1] = center(focusTerm.fromPalaceIndex); const [x2, y2] = center(focusTerm.toPalaceIndex);
