@@ -45,6 +45,8 @@ interface NatalChart12Props {
   namPhaiLayoutMode?: 'auto' | 'compact' | 'wide';
   onClearPalaceSelection?: () => void;
   nhatHanOverlay?: NhatHanOverlay | null;
+  showNhatHan?: boolean;
+  onToggleNhatHan?: () => void;
 }
 
 // Tọa độ lưới 4x4 truyền thống
@@ -123,11 +125,11 @@ export const NatalChart12: React.FC<NatalChart12Props> = ({
   namPhaiLayoutMode = 'auto',
   onClearPalaceSelection,
   nhatHanOverlay = null,
+  showNhatHan = true,
+  onToggleNhatHan,
 }) => {
   const chartRef = useRef<HTMLDivElement>(null);
   // Bật/tắt đường phi khí Nhật hạn ngay trên lá số; nhớ trên máy.
-  const [showNhatHan, setShowNhatHan] = useState(() => { try { return localStorage.getItem('hoai_nguyet_nhat_han_on_chart') !== '0'; } catch { return true; } });
-  const toggleNhatHan = () => setShowNhatHan((on) => { try { localStorage.setItem('hoai_nguyet_nhat_han_on_chart', on ? '0' : '1'); } catch { /* ignore */ } return !on; });
   const dayOverlay = showNhatHan ? nhatHanOverlay : null;
   const [hoveredPalaceIndex, setHoveredPalaceIndex] = useState<number | null>(null);
   // Phi Hóa lines the user clicked to fade out; click again to bring one back.
@@ -199,7 +201,7 @@ export const NatalChart12: React.FC<NatalChart12Props> = ({
         {ELEMENT_IDS.map((element) => <span className="star-element-legend-item" data-element={element} key={element}><i />{ELEMENT_LABEL[element]}</span>)}
       </div>
       {school === 'kham_thien' && nhatHanOverlay && <div className="nhat-han-chart-toggle mb-2 flex flex-wrap items-center gap-2 text-xs">
-        <button type="button" onClick={toggleNhatHan} aria-pressed={showNhatHan}
+        <button type="button" onClick={onToggleNhatHan} aria-pressed={showNhatHan}
           className={`rounded-full border px-3 py-1 font-semibold ${showNhatHan ? 'border-amber-400 bg-amber-400/20 text-amber-700' : 'border-stone-400/50 opacity-80'}`}>
           {showNhatHan ? '● Đang kẻ' : '○ Đã tắt'} đường phi khí {nhatHanOverlay.label} · {chart.palaces[nhatHanOverlay.dayPalace].name}</button>
         {showNhatHan && (nhatHanOverlay.lines.length ? nhatHanOverlay.lines.map((f, i) => <span key={i} className="rounded-full border px-2 py-0.5" style={{ borderColor: HOA_STROKE[f.type], color: HOA_STROKE[f.type] }}>

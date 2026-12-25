@@ -51,6 +51,9 @@ export const MenhBanView: React.FC = () => {
   });
   const [selectedPhiPalaceIndices, setSelectedPhiPalaceIndices] = useState<number[]>([]);
   const [nhatHanOverlay, setNhatHanOverlay] = useState<NhatHanOverlay | null>(null);
+  // Bật/tắt đường phi khí Nhật hạn trên lá số (nút trên lá số và trong Tiện ích lá số); nhớ trên máy.
+  const [showNhatHan, setShowNhatHanState] = useState(() => { try { return localStorage.getItem('hoai_nguyet_nhat_han_on_chart') !== '0'; } catch { return true; } });
+  const setShowNhatHan = (on: boolean) => { setShowNhatHanState(on); try { localStorage.setItem('hoai_nguyet_nhat_han_on_chart', on ? '1' : '0'); } catch { /* ignore */ } };
   const [selectedLunarMonth, setSelectedLunarMonth] = useState(() => {
     const now = new Date();
     return activeChart.forecastYear === now.getFullYear()
@@ -368,6 +371,8 @@ export const MenhBanView: React.FC = () => {
             phiHoaVisibility={phiHoaVisibility}
             showDefaultPhiHoa={showDefaultPhiHoa}
             nhatHanOverlay={khamThienLimits ? nhatHanOverlay : null}
+            showNhatHan={showNhatHan}
+            onToggleNhatHan={() => setShowNhatHan(!showNhatHan)}
           />
           {focusedPalaceIndex !== null && <PalaceInspector
             palace={activeChart.palaces[focusedPalaceIndex]}
@@ -392,6 +397,8 @@ export const MenhBanView: React.FC = () => {
         {school === 'kham_thien' && <PhiHoaFilterPanel visibility={phiHoaVisibility} onChange={setPhiHoaVisibility} showDefaultPhiHoa={showDefaultPhiHoa} onShowDefaultPhiHoaChange={setShowDefaultPhiHoa} school={school} birthStem={activeChart.birthCanChi.year.stem}
           annualStem={activeChart.forecastCanChi.stem} monthStem={isLeapMonth ? null : getMonthCanChi(activeChart.forecastCanChi.stem, selectedLunarMonth).stem}
           periodToggles={[
+            ...(khamThienLimits ? [{ key: 'nhat-han', label: `Đường phi khí Nhật hạn${nhatHanOverlay ? ` · ${nhatHanOverlay.label}` : ''}`, checked: showNhatHan,
+              hint: 'Kẻ từ cung Nhật hạn sang các cung nhận khí (chọn ngày ở bảng Nhật hạn di khí hoặc Khí hóa Nhật hạn)', onChange: (checked: boolean) => setShowNhatHan(checked) }] : []),
             ...(decadeStem ? [{ key: 'dv', label: `Phi Hóa Đại vận · Can ${decadeStem} (cung ${decadeName})`, checked: Boolean(layers.showDecadePhiHoa),
               hint: 'Đánh dấu A/B/C/D kèm ĐV (viền đôi) tại sao được hóa theo Can cung Đại vận', onChange: (checked: boolean) => setLayers((prev) => ({ ...prev, showDecadePhiHoa: checked })) }] : []),
             { key: 'ln', label: `Phi Hóa Lưu niên · Can ${activeChart.forecastCanChi.stem} (${activeChart.forecastYear})`, checked: Boolean(layers.showAnnualPhiHoa),
