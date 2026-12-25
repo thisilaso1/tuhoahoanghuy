@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { CLASSICAL_ARTICLES, LEXICON_TERMS, ScholarlyArticle } from '../../domain/knowledgeBase';
 import { BookOpen, Search, BookMarked, ArrowRight, X } from 'lucide-react';
 import { PhiTinhLookup } from '../library/PhiTinhLookup';
+import { TuHoaPrinciples } from '../library/TuHoaPrinciples';
 
 export const ThuCacView: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
@@ -37,6 +38,7 @@ export const ThuCacView: React.FC = () => {
       </div>
 
       <PhiTinhLookup />
+      <TuHoaPrinciples />
 
       {/* Search Input */}
       <div className="mb-8 mx-auto max-w-xl">
