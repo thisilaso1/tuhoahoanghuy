@@ -465,6 +465,17 @@ export interface DailyBalanceDay {
   khuyet: KhuyetKhi[]; // chữ còn thiếu trong A·B·C·D và cách cân bằng
   phapTuong: boolean; // có Tứ Hóa sinh niên hoặc Tự Hóa tại cung (tr.75)
   tuong: PhatTuong[]; // tượng phát ra từ khí sau cân bằng (chỉ khi có di khí)
+  phiKhi: PhiKhi[]; // khí từ cung Nhật hạn phi đi theo can cung
+}
+
+// Nhật hạn phi khí (giáo trình tr.58–60): khí phi đi là dụng (động); cung đích có Hóa làm thể (Sinh niên, hoặc Hóa của
+// Đại vận / Lưu niên / Nguyệt hạn tại cung) thì động gặp tĩnh → phát tượng vào ngày đó. Không có thể thì chỉ là khí đi qua.
+export interface PhiKhi {
+  flight: HoaTerm; // cung Nhật hạn phi đi
+  tuHoa: boolean; // sao hóa nằm ngay tại cung Nhật hạn (Tự Hóa ly tâm)
+  the: HoaTerm[]; // Hóa làm thể tại cung đích
+  level: 'sinh_nien' | 'van' | 'none'; // sinh_nien: có Hóa sinh niên (chất bất diệt); van: chỉ Hóa vận; none: không phát tượng
+  tuong: PhatTuong[];
 }
 
 export interface KhuyetKhi {
@@ -545,7 +556,17 @@ export function dailyBalanceFlow(
         });
       const phapTuong = khi.some((t) => t.origin === 'SINH_HOA') || own.some((e) => e.mode === 'ly_tam');
       const balanced = sortTerms([...khi, ...khuyet.flatMap((k) => (k.chosen ? [k.chosen] : []))]);
-      return { diKhi: received, khi, khuyet, phapTuong, tuong: received.length ? phatTuong(balanced) : [] };
+      const phiKhi: PhiKhi[] = own.map((e) => {
+        const tuHoa = e.mode === 'ly_tam';
+        const flight: HoaTerm = { letter: HOA_LETTERS[e.type], type: e.type, star: e.star, origin: 'PHI_XUAT', fromPalaceIndex: palace,
+          toPalaceIndex: e.targetPalaceIndex, description: tuHoa
+            ? `Can ${e.sourceStem} cung ${name(palace)} tự hóa ${e.type} (${e.star}) — ly tâm, khí xuất ra ngoài`
+            : `Can ${e.sourceStem} cung ${name(palace)} phi ${e.type} (${e.star}) nhập ${e.targetPalaceName}` };
+        const the = tuHoa ? [] : held(e.targetPalaceIndex);
+        const level = the.some((t) => t.origin === 'SINH_HOA') ? 'sinh_nien' as const : the.length ? 'van' as const : 'none' as const;
+        return { flight, tuHoa, the, level, tuong: level === 'none' ? [] : phatTuong([flight, ...the]) };
+      }).sort((a, b) => 'ABCD'.indexOf(a.flight.letter) - 'ABCD'.indexOf(b.flight.letter));
+      return { diKhi: received, khi, khuyet, phapTuong, tuong: received.length ? phatTuong(balanced) : [], phiKhi };
     })(),
   })) };
 }

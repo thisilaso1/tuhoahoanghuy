@@ -217,3 +217,23 @@ describe('Tượng phát của cung nhận khí', () => {
   });
 });
 
+describe('Nhật hạn phi khí — cung đích có Hóa làm thể thì phát tượng', () => {
+  const chart = generateNatalChart({ name: 'Mai Thị Hương Giang', date: '1999-04-21', time: '10:00', gender: 'Nữ', calendar: 'solar', forecastYear: 2026 });
+  const idx = (n: string) => chart.palaces.find((p) => p.name === n)!.index;
+  const flow = dailyBalanceFlow(chart, 2026, 11);
+  it('ngày Nhật hạn tại Thiên Di: Kỵ Văn Khúc phi về Phu Thê gặp Kỵ sinh niên → phát tượng', () => {
+    const day = flow.days.find((d) => d.row.branchIndex === idx('Thiên Di'))!;
+    expect(day.phiKhi).toHaveLength(4);
+    const ky = day.phiKhi.find((p) => p.flight.type === 'Kỵ')!;
+    expect([ky.flight.star, ky.flight.toPalaceIndex, ky.level]).toEqual(['Văn Khúc', idx('Phu Thê'), 'sinh_nien']);
+    expect(ky.tuong.length).toBeGreaterThan(0);
+  });
+  it('cung đích không có Hóa nào thì không phát tượng', () => {
+    for (const day of flow.days) for (const p of day.phiKhi) {
+      expect(p.level === 'none').toBe(p.the.length === 0);
+      if (p.level === 'none') expect(p.tuong).toHaveLength(0);
+      expect(p.the.every((t) => t.toPalaceIndex === p.flight.toPalaceIndex)).toBe(true);
+    }
+  });
+});
+

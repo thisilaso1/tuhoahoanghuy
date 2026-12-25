@@ -257,6 +257,7 @@ function TuHoaBalanceSection({ chart, lunarYear, lunarMonth, lunarDay, isLeap, d
         </div>
         : <div className="text-xs"><p className="opacity-70">{name(today.row.branchIndex)} không nhận di khí trong tháng này — không phát tượng, không phải ngày ứng.</p>
           <KhuyetKhiTable day={today} name={name} /></div>)}
+      {today && <PhiKhiTable day={today} name={name} />}
       {flow.diKhi.length > 0 && <details className="text-xs"><summary className="cursor-pointer opacity-80">Các cung bị tác động trong tháng (nhận di khí) và ngày ứng</summary>
         <ul className="mt-1 space-y-0.5">{[...new Set(flow.diKhi.map((t) => t.toPalaceIndex!))].map((palace) => <li key={palace}>
           <strong>{name(palace)}</strong>: {flow.diKhi.filter((t) => t.toPalaceIndex === palace).map((t) => `${t.letter} từ ${name(t.fromPalaceIndex!)}`).join(', ')}
@@ -340,6 +341,32 @@ function KhuyetKhiTable({ day, name }: { day: DailyBalanceDay; name: (index: num
         <td className="p-1">{k.chosen ? k.chosen.description : <span className="opacity-60">Không cân bằng được</span>}</td>
       </tr>)}</tbody>
     </table></div>}
+  </div>;
+}
+
+const PHI_KHI_LEVEL: Record<string, string> = {
+  sinh_nien: 'Phát tượng (gặp Hóa sinh niên, chất bất diệt)',
+  van: 'Phát tượng (gặp Hóa vận)',
+  none: 'Không phát tượng — chỉ là khí đi qua',
+};
+
+function PhiKhiTable({ day, name }: { day: DailyBalanceDay; name: (index: number) => string }) {
+  const palace = name(day.row.branchIndex);
+  const hits = day.phiKhi.filter((p) => p.level !== 'none').length;
+  return <div className="rounded border border-amber-300/40 bg-amber-500/10 p-2 text-xs">
+    <strong>Nhật hạn phi khí · {palace} ngày {day.row.lunarDay}/{day.row.lunarMonth} âm</strong>
+    <span className="ml-2 opacity-80">{hits} cung phát tượng</span>
+    <div className="mt-1 overflow-x-auto"><table className="w-full">
+      <thead><tr className="text-left">{['Khí phi', 'Cung đích', 'Thể tại cung đích', 'Kết luận', 'Tượng'].map((h) => <th key={h} className="p-1">{h}</th>)}</tr></thead>
+      <tbody>{day.phiKhi.map((p, i) => <tr key={i} className={`align-top ${p.level === 'none' ? 'opacity-60' : ''}`}>
+        <td className="p-1"><span className="rounded-full px-1.5 font-semibold text-slate-950" style={{ background: LETTER_COLORS[p.flight.letter] }}>{p.flight.letter}</span> {p.flight.type} ({p.flight.star})</td>
+        <td className="p-1 font-semibold">{p.tuHoa ? `Tự hóa tại ${palace}` : name(p.flight.toPalaceIndex!)}</td>
+        <td className="p-1">{p.the.length ? <ul>{p.the.map((t, k) => <li key={k}>{t.letter}: {HOA_ORIGIN_LABELS[t.origin]} ({t.star})</li>)}</ul> : '—'}</td>
+        <td className="p-1">{p.tuHoa ? 'Ly tâm, khí xuất ra ngoài' : PHI_KHI_LEVEL[p.level]}</td>
+        <td className="p-1">{p.tuong.length ? <ul>{p.tuong.map((t, k) => <li key={k}><strong>{t.letters}</strong>: {t.text}</li>)}</ul> : '—'}</td>
+      </tr>)}</tbody>
+    </table></div>
+    <p className="mt-1 opacity-60">Theo giáo trình Đại Hoa tr.58–60: khí phi là động, Hóa tại cung đích là tĩnh; động gặp tĩnh mới sinh hiện tượng. Hóa sinh niên mạnh hơn Hóa vận.</p>
   </div>;
 }
 
