@@ -118,7 +118,7 @@ export function KhiHoaNhatHanPanel({ chart, lunarYear, lunarMonth, isLeap, month
     <div className="mt-3 space-y-3">
     <Fold id="khi-hoa-cach-tinh" className="text-xs" title="Cách tính"
       info={`Hà Đồ tham chiếu: ${LETTERS.map((l) => `${l}=${HA_DO_NUMBERS[l]}`).join(' · ')} (không phải điểm mặc định)`}>
-    <p className="mt-1 text-xs opacity-75">Khí(cung, ngày) = Sinh niên + Đại hạn nhập + Lưu niên nhập + Nguyệt hạn nhập (mỗi lớp: can của cung hạn đó phi đi){includeDaily ? ' + Lưu nhật nhập (can cung Nhật hạn phi đi)' : ''}.
+    <p className="mt-1 text-xs opacity-75">Khí(cung, ngày) = Sinh niên + Đại hạn nhập + Lưu niên nhập + Nguyệt hạn nhập (Đại hạn, Lưu niên: can của cung hạn đó phi đi; Nguyệt hạn: Tứ Hóa theo can tháng đang xét){includeDaily ? ' + Lưu nhật nhập (can cung Nhật hạn phi đi)' : ''}.
       Theo Tam tài (giáo trình Đại Hoa): xem tháng thì Đại hạn = thiên, Lưu niên = địa, Nguyệt hạn = nhân; xem ngày thì Lưu nhật là tầng nhân (ứng số).
       Phi hóa chỉ ghi vào cung nhận; phi xuất chỉ để truy vết, không cộng/trừ. Tự Hóa hiển thị riêng (viền nét đứt), chưa định lượng.
       Bình Hoành: so tổ hợp A/B/C/D của cung Nhật hạn với các cung có đường Phi Hóa nối với nó, không so bằng điểm. Đơn tượng không thành vật, nên ★ cần song tượng (≥ 2) trở lên.</p>
@@ -194,7 +194,7 @@ export function KhiHoaNhatHanPanel({ chart, lunarYear, lunarMonth, isLeap, month
         <div className="space-y-2">
           <div><strong>Nguồn từng hóa tượng</strong>
             <ul className="mt-1 space-y-0.5 text-xs">{selected.palace.terms.map((t) => <li key={t.id}><span className="font-bold" style={{ color: LETTER_BG[t.letter] }}>{t.letter}</span>
-              {' · '}{QI_LAYER_LABELS[t.layer]} · {t.kind === 'FLIGHT' ? `phi nhập từ ${name(t.sourcePalaceIndex)}` : 'tọa cung'} · {t.validity} — {t.reason}</li>)}
+              {' · '}{QI_LAYER_LABELS[t.layer]} · {t.kind === 'FLIGHT' ? (t.sourcePalaceIndex === null ? 'hóa theo can tháng' : `phi nhập từ ${name(t.sourcePalaceIndex)}`) : 'tọa cung'} · {t.validity} — {t.reason}</li>)}
               {!selected.palace.terms.length && <li className="opacity-60">Cung không có hóa tượng trong công thức.</li>}</ul></div>
           {selected.palace.outgoing.length > 0 && <div><strong>Phi xuất (không cộng/trừ)</strong>
             <ul className="mt-1 text-xs">{selected.palace.outgoing.map((t) => <li key={t.id}>{t.letter} · {QI_LAYER_LABELS[t.layer]} → {name(t.targetPalaceIndex)} — {t.reason}</li>)}</ul></div>}

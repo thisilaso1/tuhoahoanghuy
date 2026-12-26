@@ -6,7 +6,7 @@ import { collectLayeredTransformations } from './dailyLimits';
 import { calculateDailyLimits } from './dailyLimits';
 import { generateNatalChart } from './tuViEngine';
 import { findTuHoaBalances } from './binhHoanh';
-import { calculateAllFlyingTransformations } from './tuHoaEngine';
+import { calculateAllFlyingTransformations, getTransformationsForStem } from './tuHoaEngine';
 
 const TYPE = { A: 'Lộc', B: 'Quyền', C: 'Khoa', D: 'Kỵ' } as const;
 let seq = 0;
@@ -145,19 +145,13 @@ describe('Khí hóa Nhật hạn — tích hợp lá số', () => {
     }
   });
 
-  it('Nguyệt hạn nhập = can của cung Nguyệt hạn phi Hóa (không dùng can tháng); hóa vào chính nó là Tự Hóa, không phi nhập', () => {
-    // 25/09/2000 nam, tháng 11/2026: Nguyệt hạn tại Quan Lộc can Giáp → Lộc Liêm Trinh nhập Tài Bạch.
+  it('Nguyệt hạn nhập = Tứ Hóa theo can tháng đang xét (không dùng can cung Nguyệt hạn)', () => {
+    // Tháng 11/2026 (năm Bính): can tháng Canh → Thái Dương Lộc, Vũ Khúc Quyền, Thái Âm Khoa, Thiên Đồng Kỵ.
     const qi = calculateMonthQi(chart, 2026, 11);
-    const monthPalace = qi.monthStartBranchIndex;
-    const palace = chart.palaces.find((p) => p.index === monthPalace)!;
-    expect(palace.name).toBe('Quan Lộc');
     const flights = qi.events.filter((e) => e.layer === 'NGUYET_HAN');
-    const expected = calculateAllFlyingTransformations(chart, 'kham_thien')
-      .filter((e) => e.sourcePalaceIndex === monthPalace && e.targetPalaceIndex !== monthPalace);
-    expect(flights.map((e) => [e.type, e.star, e.targetPalaceIndex])).toEqual(expected.map((e) => [e.type, e.star, e.targetPalaceIndex]));
-    expect(flights.every((e) => e.sourcePalaceIndex === monthPalace && e.targetPalaceIndex !== monthPalace)).toBe(true);
-    const taiBach = chart.palaces.find((p) => p.name === 'Tài Bạch')!.index;
-    expect(qi.palaces[taiBach].terms.some((t) => t.layer === 'NGUYET_HAN' && t.type === 'Lộc' && t.star === 'Liêm Trinh')).toBe(true);
+    const expected = getTransformationsForStem(chart, 'Canh', 'kham_thien');
+    expect(flights.map((e) => [e.type, e.star, e.targetPalaceIndex])).toEqual(expected.map((e) => [e.type, e.star, e.palaceIndex]));
+    expect(flights.every((e) => e.sourcePalaceIndex === null && e.kind === 'FLIGHT')).toBe(true);
   });
 
   it('Lưu niên nhập = can của cung Lưu niên Mệnh phi Hóa (không dùng can năm); hóa vào chính nó không thành phi nhập', () => {
