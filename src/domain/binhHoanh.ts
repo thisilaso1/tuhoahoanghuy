@@ -78,6 +78,7 @@ export interface BinhHoanhOptions {
   layers?: TransformationLayer[]; // lớp Hóa theo thời gian được đưa vào (mặc định cả bốn)
   natureLevel?: NatureLevel; // mức "cùng bản chất" cho quan hệ tương đương
   weights?: Record<string, number>; // by variable id
+  monthlyMethod?: MonthlyLimitMethod; // cách an cung Nguyệt hạn (can cung đó cho lớp Nguyệt hạn)
 }
 
 const signText = (sign: 1 | -1, first: boolean) => (first ? (sign < 0 ? '−' : '') : sign < 0 ? ' − ' : ' + ');
@@ -99,7 +100,7 @@ export const normalKey = (terms: Array<{ key: string; sign: 1 | -1 }>) =>
 /** Builds the 12 palace expressions and finds the bình hoành relations between them. */
 export function analyzeBinhHoanh(chart: NatalChart, lunarYear: number, lunarMonth: number, options: BinhHoanhOptions = {}): BinhHoanhResult {
   const { outgoingIsMinus = true, includeMonth = true, weights = {}, natureLevel = 'type_star',
-    layers: chosenLayers = ['NGUYEN_CUC', 'DAI_HAN', 'LUU_NIEN', 'NGUYET_HAN'] } = options;
+    layers: chosenLayers = ['NGUYEN_CUC', 'DAI_HAN', 'LUU_NIEN', 'NGUYET_HAN'], monthlyMethod = 'tieu_han' } = options;
   const natureOf = (type: TransformationType, star: string) => (natureLevel === 'type' ? type : `${type}:${star}`);
   const palaceName = (index: number) => chart.palaces.find((p) => p.index === index)?.name ?? String(index);
   const byId = new Map<string, Omit<BinhHoanhVariable, 'name'>>();
@@ -109,7 +110,7 @@ export function analyzeBinhHoanh(chart: NatalChart, lunarYear: number, lunarMont
     occurrences.push({ palace, id: variable.id, sign });
   };
 
-  const { layers, decadePalaceIndex } = collectLayeredTransformations(chart, lunarYear, lunarMonth);
+  const { layers, decadePalaceIndex } = collectLayeredTransformations(chart, lunarYear, lunarMonth, monthlyMethod);
   for (const item of layers) {
     if ((item.layer === 'NGUYET_HAN' && !includeMonth) || !chosenLayers.includes(item.layer)) continue;
     const source = item.layer === 'DAI_HAN' ? decadePalaceIndex : null;
@@ -258,12 +259,12 @@ const letterCounts = (terms: HoaTerm[]) => {
 /** Finds bình hoành between palaces with Tứ Hóa letters A/B/C/D, completing a side with its own Phi Hóa xuất. */
 export function findTuHoaBalances(
   chart: NatalChart, lunarYear: number, lunarMonth: number,
-  options: { layers?: TransformationLayer[]; includeMonth?: boolean; diKhi?: HoaTerm[] } = {},
+  options: { layers?: TransformationLayer[]; includeMonth?: boolean; diKhi?: HoaTerm[]; monthlyMethod?: MonthlyLimitMethod } = {},
 ): TuHoaBalance[] {
-  const { layers: chosen = ['NGUYEN_CUC'], includeMonth = true, diKhi = [] } = options;
+  const { layers: chosen = ['NGUYEN_CUC'], includeMonth = true, diKhi = [], monthlyMethod = 'tieu_han' } = options;
   const name = (index: number) => chart.palaces.find((p) => p.index === index)?.name ?? String(index);
   const intrinsic = new Map<number, HoaTerm[]>(chart.palaces.map((p) => [p.index, []]));
-  const { layers } = collectLayeredTransformations(chart, lunarYear, lunarMonth);
+  const { layers } = collectLayeredTransformations(chart, lunarYear, lunarMonth, monthlyMethod);
   for (const item of layers) {
     if (!chosen.includes(item.layer) || (item.layer === 'NGUYET_HAN' && !includeMonth)) continue;
     intrinsic.get(item.palaceIndex)!.push({ letter: HOA_LETTERS[item.type], type: item.type, star: item.star,
@@ -392,7 +393,7 @@ export function findArtificialBalances(
   const name = (index: number) => chart.palaces.find((p) => p.index === index)?.name ?? String(index);
   const month = monthLimitPalace(chart, lunarYear, lunarMonth, method);
   const base = new Map<number, HoaTerm[]>(chart.palaces.map((p) => [p.index, []]));
-  for (const item of collectLayeredTransformations(chart, lunarYear, lunarMonth).layers) {
+  for (const item of collectLayeredTransformations(chart, lunarYear, lunarMonth, method).layers) {
     if (item.layer !== 'NGUYEN_CUC' && item.layer !== 'LUU_NIEN') continue;
     const origin = LAYER_ORIGIN[item.layer];
     base.get(item.palaceIndex)!.push({ letter: HOA_LETTERS[item.type], type: item.type, star: item.star, origin,
@@ -442,9 +443,9 @@ const ACTIVE_ORIGINS = new Set<HoaOrigin>(['SINH_HOA', 'DAI_HAN', 'LUU_NIEN', 'N
 
 /** Nguyệt hạn di khí: từ cung đang mang Hóa (theo các lớp đang chọn) phi sang cung nhận. */
 export function collectDiKhi(chart: NatalChart, lunarYear: number, lunarMonth: number,
-  layers: TransformationLayer[] = DAILY_LAYERS): HoaTerm[] {
+  layers: TransformationLayer[] = DAILY_LAYERS, method: MonthlyLimitMethod = 'tieu_han'): HoaTerm[] {
   const held = new Map<number, string[]>();
-  for (const item of collectLayeredTransformations(chart, lunarYear, lunarMonth).layers) {
+  for (const item of collectLayeredTransformations(chart, lunarYear, lunarMonth, method).layers) {
     const origin = LAYER_ORIGIN[item.layer];
     if (!layers.includes(item.layer) || !ACTIVE_ORIGINS.has(origin)) continue;
     held.set(item.palaceIndex, [...(held.get(item.palaceIndex) ?? []), `${HOA_ORIGIN_LABELS[origin]} ${HOA_LETTERS[item.type]} (${item.star})`]);
@@ -528,14 +529,14 @@ export function dailyBalanceFlow(
   chart: NatalChart, lunarYear: number, lunarMonth: number, method: MonthlyLimitMethod = 'tieu_han',
   layers: TransformationLayer[] = DAILY_LAYERS,
 ): { all: TuHoaBalance[]; diKhi: HoaTerm[]; days: DailyBalanceDay[] } {
-  const diKhi = collectDiKhi(chart, lunarYear, lunarMonth, layers);
+  const diKhi = collectDiKhi(chart, lunarYear, lunarMonth, layers, method);
   const edges = calculateAllFlyingTransformations(chart, 'kham_thien');
   const name = (index: number) => chart.palaces.find((p) => p.index === index)?.name ?? String(index);
-  const held = (palace: number): HoaTerm[] => collectLayeredTransformations(chart, lunarYear, lunarMonth).layers
+  const held = (palace: number): HoaTerm[] => collectLayeredTransformations(chart, lunarYear, lunarMonth, method).layers
     .filter((item) => layers.includes(item.layer) && item.palaceIndex === palace).map((item) => ({
       letter: HOA_LETTERS[item.type], type: item.type, star: item.star, origin: LAYER_ORIGIN[item.layer], fromPalaceIndex: null, toPalaceIndex: palace,
       description: `${HOA_ORIGIN_LABELS[LAYER_ORIGIN[item.layer]]} ${item.type} (${item.star}) tại ${name(palace)}` }));
-  const all = findTuHoaBalances(chart, lunarYear, lunarMonth, { layers, includeMonth: true, diKhi });
+  const all = findTuHoaBalances(chart, lunarYear, lunarMonth, { layers, includeMonth: true, diKhi, monthlyMethod: method });
   const { rows } = calculateDailyLimits(chart, lunarYear, lunarMonth, method);
   return { all, diKhi, days: rows.map((row) => ({
     row,

@@ -1,5 +1,5 @@
 import { calculateAnnualLimitState, type MonthlyLimitMethod } from './annualLimits';
-import { getMonthCanChi, getYearCanChi, lunarToSolar } from './lunarCalendar';
+import { getYearCanChi, lunarToSolar } from './lunarCalendar';
 import { getAnnualTransformations, getBirthYearTransformations, getTransformationsForStem } from './tuHoaEngine';
 import type { NatalChart, TransformationType } from './types';
 
@@ -58,20 +58,27 @@ const mod12 = (value: number) => ((value % 12) + 12) % 12;
 const pad = (value: number) => String(value).padStart(2, '0');
 const emptyCounts = (): TransformationCounts => ({ Lộc: 0, Quyền: 0, Khoa: 0, Kỵ: 0 });
 
-/** The four Khâm Thiên layers of Tứ Hóa for a lunar year/month, as given by the existing engine. */
-export function collectLayeredTransformations(chart: NatalChart, lunarYear: number, lunarMonth: number) {
+/** The four Khâm Thiên layers of Tứ Hóa for a lunar year/month, as given by the existing engine.
+ *  Nguyệt hạn hóa theo can của chính cung Nguyệt hạn (như Đại hạn theo can cung Đại hạn), không theo can tháng. */
+export function collectLayeredTransformations(chart: NatalChart, lunarYear: number, lunarMonth: number, monthlyMethod: MonthlyLimitMethod = 'tieu_han') {
   const lunarAge = lunarYear - chart.lunarDate.year + 1;
   const decadePalace = chart.palaces.find(({ decade }) => decade.startAge <= lunarAge && lunarAge <= decade.endAge) ?? null;
-  const yearStem = getYearCanChi(lunarYear).stem;
+  const monthPalace = monthLimitPalaceOf(chart, lunarYear, lunarMonth, monthlyMethod);
   const pick = (layer: TransformationLayer, items: { type: TransformationType; star: string; palaceIndex: number }[]) =>
     items.map(({ type, star, palaceIndex }) => ({ layer, type, star, palaceIndex }));
   const layers: LayeredTransformation[] = [
     ...pick('NGUYEN_CUC', getBirthYearTransformations(chart, 'kham_thien')),
     ...(decadePalace ? pick('DAI_HAN', getTransformationsForStem(chart, decadePalace.stem, 'kham_thien')) : []),
     ...pick('LUU_NIEN', getAnnualTransformations(chart, lunarYear, 'kham_thien')),
-    ...pick('NGUYET_HAN', getTransformationsForStem(chart, getMonthCanChi(yearStem, lunarMonth).stem, 'kham_thien')),
+    ...(monthPalace ? pick('NGUYET_HAN', getTransformationsForStem(chart, monthPalace.stem, 'kham_thien')) : []),
   ];
-  return { lunarAge, decadePalaceIndex: decadePalace?.index ?? null, layers };
+  return { lunarAge, decadePalaceIndex: decadePalace?.index ?? null, monthPalaceIndex: monthPalace?.index ?? null, monthStem: monthPalace?.stem ?? null, layers };
+}
+
+/** Cung Nguyệt hạn của tháng âm (theo phương pháp an Nguyệt hạn đang chọn). */
+export function monthLimitPalaceOf(chart: NatalChart, lunarYear: number, lunarMonth: number, monthlyMethod: MonthlyLimitMethod = 'tieu_han') {
+  const branchIndex = calculateAnnualLimitState(chart, lunarYear, lunarMonth, monthlyMethod).monthlyLimits[lunarMonth - 1]?.branchIndex;
+  return chart.palaces.find((palace) => palace.index === branchIndex) ?? null;
 }
 
 /** Number of Lộc / Quyền / Khoa / Kỵ landing in each palace (index 0–11). */
@@ -117,7 +124,7 @@ export function calculateDailyLimits(
   }
   const limits = calculateAnnualLimitState(chart, lunarYear, lunarMonth, monthlyMethod);
   const monthStart = limits.monthlyLimits[lunarMonth - 1].branchIndex;
-  const { lunarAge, decadePalaceIndex, layers } = collectLayeredTransformations(chart, lunarYear, lunarMonth);
+  const { lunarAge, decadePalaceIndex, layers } = collectLayeredTransformations(chart, lunarYear, lunarMonth, monthlyMethod);
   const counts = countByPalace(layers);
   const palaceByIndex = new Map(chart.palaces.map((palace) => [palace.index, palace]));
   const days = monthLength(lunarYear, lunarMonth);

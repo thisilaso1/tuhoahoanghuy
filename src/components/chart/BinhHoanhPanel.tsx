@@ -51,9 +51,9 @@ export function BinhHoanhPanel({ chart, lunarYear, lunarMonth, isLeap, monthlyMe
     if (!lunar) return { error: 'Chọn ngày xét hạn hợp lệ.' } as const;
     try {
       return analyzeBinhHoanh(chart, lunar.lYear, lunar.lMonth,
-        { natureLevel, layers, outgoingIsMinus: outgoing, includeMonth: !lunar.isLeap, weights });
+        { natureLevel, layers, outgoingIsMinus: outgoing, includeMonth: !lunar.isLeap, weights, monthlyMethod });
     } catch (error) { return { error: error instanceof Error ? error.message : 'Không phân tích được lá số.' } as const; }
-  }, [chart, lunar, natureLevel, layers, outgoing, weights]);
+  }, [chart, lunar, natureLevel, layers, outgoing, weights, monthlyMethod]);
 
   if ('error' in result) return <section className="chart-workspace-toolbar mb-4 rounded-xl p-3"><h2 className="font-semibold">Quan hệ bình hoành</h2><p className="text-sm">{result.error}</p></section>;
 
@@ -214,8 +214,8 @@ function TuHoaBalanceSection({ chart, lunarYear, lunarMonth, lunarDay, isLeap, d
   const focusPalace = pickedPalace === -1 ? null : pickedPalace ?? dayPalace;
   const balances = useMemo(() => {
     if (flow) return flow.all;
-    try { return findTuHoaBalances(chart, lunarYear, lunarMonth, { layers, includeMonth: !isLeap }); } catch { return []; }
-  }, [flow, today, chart, lunarYear, lunarMonth, layers, isLeap]);
+    try { return findTuHoaBalances(chart, lunarYear, lunarMonth, { layers, includeMonth: !isLeap, monthlyMethod }); } catch { return []; }
+  }, [flow, today, chart, lunarYear, lunarMonth, layers, isLeap, monthlyMethod]);
   const name = (index: number) => chart.palaces.find((p) => p.index === index)?.name ?? '';
   const field = 'rounded border border-white/20 bg-transparent p-1 text-sm';
   const shown = focusPalace === null ? balances : balances.filter((b) => b.left === focusPalace || b.right === focusPalace);

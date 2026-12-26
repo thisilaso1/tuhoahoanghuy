@@ -130,7 +130,7 @@ export const PhiHoaFilterPanel: React.FC<PhiHoaFilterPanelProps> = ({ visibility
       </div> : <div className="tuhoa-quick-reference" role="tabpanel" aria-label="Bảng Tứ Hóa Thập Thiên Can">
         <div className="tuhoa-reference-heading"><div><strong>Bảng Tứ Hóa Thập Thiên Can</strong><small>{school === 'kham_thien' ? 'Profile Khâm Thiên' : 'Profile Nam Phái'}</small></div><div className="tuhoa-reference-legend"><span className="phi-hoa-loc">A Lộc</span><span className="phi-hoa-quyen">B Quyền</span><span className="phi-hoa-khoa">C Khoa</span><span className="phi-hoa-ky">D Kỵ</span></div></div>
         <div className="tuhoa-reference-scroll"><table><thead><tr><th>Can</th><th>Lộc</th><th>Quyền</th><th>Khoa</th><th>Kỵ</th></tr></thead><tbody>{STEMS.map((stem) => {
-          const labels = [birthStem === stem ? 'Can năm sinh' : '', annualStem === stem ? 'Can năm xem' : '', monthStem === stem ? 'Can tháng' : '', ...(selectedStems.get(stem) ?? []).map((name) => `Can cung ${name}`)].filter(Boolean);
+          const labels = [birthStem === stem ? 'Can năm sinh' : '', annualStem === stem ? 'Can năm xem' : '', monthStem === stem ? 'Can cung Nguyệt hạn' : '', ...(selectedStems.get(stem) ?? []).map((name) => `Can cung ${name}`)].filter(Boolean);
           return <tr key={stem} className={`${birthStem === stem ? 'is-birth-stem' : ''} ${(selectedStems.has(stem)) ? 'is-selected-palace-stem' : ''}`}><th scope="row"><span>{stem}</span>{labels.length > 0 && <small>{labels.join(' · ')}</small>}</th><td>{rules[stem].Lộc}</td><td>{rules[stem].Quyền}</td><td>{rules[stem].Khoa}</td><td>{rules[stem].Kỵ}</td></tr>;
         })}</tbody></table></div>
       </div>}

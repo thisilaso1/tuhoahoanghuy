@@ -29,7 +29,8 @@ export function KhamThienLimitLookup({ chart, limits, method, onMethodChange, le
     const palace = palaces.find((item) => item.index === index)!;
     return `${palace.name} (${palace.stem} ${palace.branch})`;
   };
-  const monthStem = getMonthCanChi(forecastCanChi.stem, selectedLunarMonth).stem;
+  // Tứ Hóa Nguyệt hạn theo can của cung Nguyệt hạn.
+  const monthStem = palaces.find((p) => p.index === monthlyLimits[selectedLunarMonth - 1]?.branchIndex)?.stem ?? getMonthCanChi(forecastCanChi.stem, selectedLunarMonth).stem;
   const groups = [
     { title: 'Tứ Hóa lưu niên', items: getAnnualTransformations(chart, forecastYear) },
     ...(isLeap ? [] : [{ title: 'Tứ Hóa lưu nguyệt', items: getTransformationsForStem(chart, monthStem, 'kham_thien') }]),
