@@ -162,10 +162,8 @@ export const NatalChart12: React.FC<NatalChart12Props> = ({
     }
   }
   if (school === 'kham_thien' && layers.showMonthlyPhiHoa && !isLeapLimitMonth) {
-    // Nguyệt hạn hóa theo can của cung Nguyệt hạn (mỗi lá số một cung, một can khác nhau), không theo can tháng.
-    const monthBranch = khamThienLimits?.monthlyLimits[selectedLunarMonth - 1]?.branchIndex;
-    const monthStem = chart.palaces.find((p) => p.index === monthBranch)?.stem;
-    if (monthStem) for (const item of getTransformationsForStem(chart, monthStem, 'kham_thien')) {
+    const monthStem = getMonthCanChi(chart.forecastCanChi.stem, selectedLunarMonth).stem;
+    for (const item of getTransformationsForStem(chart, monthStem, 'kham_thien')) {
       periodHuas.push({ type: item.type, star: item.star, layer: 'NH', stem: monthStem, palaceIndex: item.palaceIndex });
     }
   }

@@ -20,9 +20,7 @@ describe('Nhật hạn Khâm Thiên Tứ Hóa', () => {
     expect(byLayer('NGUYEN_CUC')).toEqual(plain(getBirthYearTransformations(chart, 'kham_thien')));
     expect(byLayer('DAI_HAN')).toEqual(plain(getTransformationsForStem(chart, decade.stem, 'kham_thien')));
     expect(byLayer('LUU_NIEN')).toEqual(plain(getAnnualTransformations(chart, 2026, 'kham_thien')));
-    // Nguyệt hạn: can của cung Nguyệt hạn tháng 3, không phải can tháng.
-    const monthPalace = chart.palaces.find((p) => p.index === calculateAnnualLimitState(chart, 2026, 3).monthlyLimits[2].branchIndex)!;
-    expect(byLayer('NGUYET_HAN')).toEqual(plain(getTransformationsForStem(chart, monthPalace.stem, 'kham_thien')));
+    expect(byLayer('NGUYET_HAN')).toEqual(plain(getTransformationsForStem(chart, getMonthCanChi(getYearCanChi(2026).stem, 3).stem, 'kham_thien')));
     const counts = countByPalace(layers);
     const total = Object.values(counts).reduce((sum, c) => sum + c.Lộc + c.Quyền + c.Khoa + c.Kỵ, 0);
     expect(total).toBe(16);

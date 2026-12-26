@@ -165,10 +165,6 @@ export const MenhBanView: React.FC = () => {
     : undefined;
   const leapMonth = khamThienLimits ? getLeapLunarMonth(activeChart.forecastYear) : undefined;
   const isLeapMonth = leapMonthYear === activeChart.forecastYear && leapMonth === selectedLunarMonth;
-  // Cung Nguyệt hạn đang xem và can của nó: Phi Hóa Nguyệt hạn hóa theo can cung này (không theo can tháng).
-  const monthPalace = khamThienLimits ? activeChart.palaces.find((p) => p.index === khamThienLimits.monthlyLimits[selectedLunarMonth - 1]?.branchIndex) ?? null : null;
-  const monthStem = monthPalace?.stem ?? getMonthCanChi(activeChart.forecastCanChi.stem, selectedLunarMonth).stem;
-  const monthPalaceText = monthPalace ? ` · cung ${monthPalace.name}` : '';
   const decadeIndex = (() => { try { return collectLayeredTransformations(activeChart, activeChart.forecastYear, selectedLunarMonth).decadePalaceIndex; } catch { return null; } })();
   const decadeStem = decadeIndex === null ? null : activeChart.palaces[decadeIndex]?.stem ?? null;
   const decadeName = decadeIndex === null ? '' : activeChart.palaces[decadeIndex]?.name ?? '';
@@ -298,10 +294,10 @@ export const MenhBanView: React.FC = () => {
             onClick={() => toggleLayer('showMonthlyPhiHoa')}
             aria-pressed={Boolean(layers.showMonthlyPhiHoa)}
             disabled={isLeapMonth}
-            title={isLeapMonth ? 'Chưa có quy tắc Can tháng nhuận' : `Đánh dấu Tứ Hóa theo can cung Nguyệt hạn tháng ${selectedLunarMonth} (viền chấm)`}
+            title={isLeapMonth ? 'Chưa có quy tắc Can tháng nhuận' : `Đánh dấu Tứ Hóa theo Can tháng ${selectedLunarMonth} (viền chấm)`}
             className={`flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium border transition disabled:opacity-40 ${layers.showMonthlyPhiHoa ? 'border-fuchsia-400/60 bg-fuchsia-950/40 text-fuchsia-200' : 'border-slate-800 bg-slate-900 text-stone-500'}`}
           >
-            {layers.showMonthlyPhiHoa ? <Eye size={13} /> : <EyeOff size={13} />} Phi Hóa Nguyệt hạn · {monthStem} (tháng {selectedLunarMonth}{monthPalaceText})
+            {layers.showMonthlyPhiHoa ? <Eye size={13} /> : <EyeOff size={13} />} Phi Hóa Nguyệt hạn · {getMonthCanChi(activeChart.forecastCanChi.stem, selectedLunarMonth).stem} (tháng {selectedLunarMonth})
           </button>}
 
 
@@ -405,7 +401,7 @@ export const MenhBanView: React.FC = () => {
           onNamPhaiLayoutChange={setNamPhaiDensity}
         />}
         {school === 'kham_thien' && <PhiHoaFilterPanel visibility={phiHoaVisibility} onChange={setPhiHoaVisibility} showDefaultPhiHoa={showDefaultPhiHoa} onShowDefaultPhiHoaChange={setShowDefaultPhiHoa} school={school} birthStem={activeChart.birthCanChi.year.stem}
-          annualStem={activeChart.forecastCanChi.stem} monthStem={isLeapMonth ? null : monthStem}
+          annualStem={activeChart.forecastCanChi.stem} monthStem={isLeapMonth ? null : getMonthCanChi(activeChart.forecastCanChi.stem, selectedLunarMonth).stem}
           periodToggles={[
             ...(khamThienLimits ? [{ key: 'nhat-han', label: `Đường phi khí Nhật hạn${nhatHanOverlay ? ` · ${nhatHanOverlay.label}` : ''}`, checked: showNhatHan,
               hint: 'Kẻ từ cung Nhật hạn sang các cung nhận khí (chọn ngày ở bảng Nhật hạn di khí hoặc Khí hóa Nhật hạn)', onChange: (checked: boolean) => setShowNhatHan(checked) }] : []),
@@ -413,8 +409,8 @@ export const MenhBanView: React.FC = () => {
               hint: 'Đánh dấu A/B/C/D kèm ĐV (viền đôi) tại sao được hóa theo Can cung Đại vận', onChange: (checked: boolean) => setLayers((prev) => ({ ...prev, showDecadePhiHoa: checked })) }] : []),
             { key: 'ln', label: `Phi Hóa Lưu niên · Can ${activeChart.forecastCanChi.stem} (${activeChart.forecastYear})`, checked: Boolean(layers.showAnnualPhiHoa),
               hint: 'Đánh dấu A/B/C/D kèm LN (viền gạch) tại sao được hóa theo Can năm xem', onChange: (checked) => setLayers((prev) => ({ ...prev, showAnnualPhiHoa: checked })) },
-            { key: 'nh', label: `Phi Hóa Nguyệt hạn · Can ${monthStem} (tháng ${selectedLunarMonth}${monthPalaceText})`, checked: Boolean(layers.showMonthlyPhiHoa), disabled: isLeapMonth,
-              hint: isLeapMonth ? 'Chưa có quy tắc Can tháng nhuận' : 'Đánh dấu A/B/C/D kèm NH (viền chấm) tại sao được hóa theo can cung Nguyệt hạn', onChange: (checked) => setLayers((prev) => ({ ...prev, showMonthlyPhiHoa: checked })) },
+            { key: 'nh', label: `Phi Hóa Nguyệt hạn · Can ${getMonthCanChi(activeChart.forecastCanChi.stem, selectedLunarMonth).stem} (tháng ${selectedLunarMonth})`, checked: Boolean(layers.showMonthlyPhiHoa), disabled: isLeapMonth,
+              hint: isLeapMonth ? 'Chưa có quy tắc Can tháng nhuận' : 'Đánh dấu A/B/C/D kèm NH (viền chấm) tại sao được hóa theo Can tháng', onChange: (checked) => setLayers((prev) => ({ ...prev, showMonthlyPhiHoa: checked })) },
           ]}
           selectedPalaceStems={selectedPhiPalaceIndices.map((index) => ({ name: activeChart.palaces[index].name, stem: activeChart.palaces[index].stem }))} />}
 
