@@ -17,7 +17,8 @@ import { PalaceInspector } from '../chart/PalaceInspector';
 import { DEFAULT_PHI_HOA_VISIBILITY, NamPhaiLayoutMode, NamPhaiRelationOptions, PhiHoaFilterPanel, PhiHoaVisibility } from '../chart/PhiHoaFilterPanel';
 import { getFontEmbedCSS, toPng } from 'html-to-image';
 import { calculateAllFlyingTransformations, TuHoaSchool } from '../../domain/tuHoaEngine';
-import { getMonthCanChi, solarToLunar } from '../../domain/lunarCalendar';
+import { getMonthCanChi } from '../../domain/lunarCalendar';
+import { lunarToday } from '../../domain/lunarToday';
 import { collectLayeredTransformations } from '../../domain/dailyLimits';
 import { AgeMatchMode, PalaceAgeOptions } from '../../domain/palaceAge';
 import {
@@ -55,10 +56,8 @@ export const MenhBanView: React.FC = () => {
   const [showNhatHan, setShowNhatHanState] = useState(() => { try { return localStorage.getItem('hoai_nguyet_nhat_han_on_chart') !== '0'; } catch { return true; } });
   const setShowNhatHan = (on: boolean) => { setShowNhatHanState(on); try { localStorage.setItem('hoai_nguyet_nhat_han_on_chart', on ? '1' : '0'); } catch { /* ignore */ } };
   const [selectedLunarMonth, setSelectedLunarMonth] = useState(() => {
-    const now = new Date();
-    return activeChart.forecastYear === now.getFullYear()
-      ? solarToLunar(now.getDate(), now.getMonth() + 1, now.getFullYear()).lMonth
-      : 1;
+    const today = lunarToday(); // năm xem là năm âm: tháng 1 dương trước Tết vẫn thuộc năm âm cũ
+    return activeChart.forecastYear === today.lYear ? today.lMonth : 1;
   });
   const [monthlyMethod, setMonthlyMethod] = useState<MonthlyLimitMethod>('tieu_han');
   const [leapMonthYear, setLeapMonthYear] = useState<number>();

@@ -1,3 +1,4 @@
+import { lunarToday } from '../../domain/lunarToday';
 import { useCallback, useEffect, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import {
@@ -51,7 +52,7 @@ export function AdminConsole() {
     await load();
   });
   const openChart = (chart: SavedChart, question?: ChartQuestion) => run(async () => {
-    const natal = await createChart({ ...chart.birthInput, forecastYear: new Date().getFullYear() }, chart.school);
+    const natal = await createChart({ ...chart.birthInput, forecastYear: lunarToday().lYear }, chart.school);
     setOpenedSavedChart({ savedId: chart.id, natalId: natal.id, ownerName: chart.owner?.name, ownerEmail: chart.owner?.email,
       questionId: question?.id, question: question?.question });
     navigateTo('/menh-ban');

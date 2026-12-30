@@ -1,3 +1,4 @@
+import { lunarToday } from '../../domain/lunarToday';
 import { useCallback, useEffect, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import {
@@ -44,7 +45,7 @@ export function draftToBirthInput(draft: ChartDraft): BirthInput {
   }
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(draft.time)) throw new Error('Giờ sinh phải dạng HH:mm.');
   return { name, gender: draft.gender, calendar: draft.calendar, date: `${year}-${pad(month)}-${pad(day)}`, time: draft.time,
-    isLeapMonth: draft.calendar === 'lunar' && draft.isLeapMonth, forecastYear: new Date().getFullYear() };
+    isLeapMonth: draft.calendar === 'lunar' && draft.isLeapMonth, forecastYear: lunarToday().lYear };
 }
 
 function ChartFields({ draft, onChange }: { draft: ChartDraft; onChange: (draft: ChartDraft) => void }) {
@@ -113,7 +114,7 @@ export function SavedChartsPanel() {
     await load(query);
   });
   const open = (item: SavedChart) => run(async () => {
-    const natal = await createChart({ ...item.birthInput, forecastYear: new Date().getFullYear() }, item.school);
+    const natal = await createChart({ ...item.birthInput, forecastYear: lunarToday().lYear }, item.school);
     setOpenedSavedChart({ savedId: item.id, natalId: natal.id, ownerName: item.owner?.name, ownerEmail: item.owner?.email });
     navigateTo('/menh-ban');
   });

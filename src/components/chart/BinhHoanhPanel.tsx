@@ -7,7 +7,8 @@ import {
 import { LAYER_LABELS, type TransformationLayer } from '../../domain/dailyLimits';
 import { Fold } from '../common/Fold';
 import type { NhatHanOverlay } from './nhatHanOverlay';
-import { lunarToSolar, solarToLunar } from '../../domain/lunarCalendar';
+import { solarToLunar } from '../../domain/lunarCalendar';
+import { defaultReviewDate } from '../../domain/lunarToday';
 import type { NatalChart } from '../../domain/types';
 import type { MonthlyLimitMethod } from '../../domain/annualLimits';
 import { ArtificialBalanceSection, NaturalBalanceSection } from './BinhHoanhAnalysis';
@@ -15,7 +16,6 @@ import { ArtificialBalanceSection, NaturalBalanceSection } from './BinhHoanhAnal
 interface Props { chart: NatalChart; lunarYear: number; lunarMonth: number; isLeap: boolean; monthlyMethod?: MonthlyLimitMethod; onNhatHanOverlay?: (overlay: NhatHanOverlay | null) => void }
 
 type Mode = 'nhat_han' | 'tu_hoa' | 'tu_nhien' | 'nhan_tao' | 'dai_so';
-const pad = (value: number) => String(value).padStart(2, '0');
 const ALL_LAYERS: TransformationLayer[] = ['NGUYEN_CUC', 'DAI_HAN', 'LUU_NIEN', 'NGUYET_HAN'];
 // Traditional 4×4 ring: palace (branch) index -> [column, row].
 const RING: Record<number, [number, number]> = {
@@ -23,13 +23,10 @@ const RING: Record<number, [number, number]> = {
 };
 const COLORS: Record<RelationKind, string> = { dong_nhat: '#7dd3a7', tuong_duong: '#f2c66d', can_bang_diem: '#8ab8ff' };
 
-function firstSolarOfMonth(lunarYear: number, lunarMonth: number): string | null {
-  try { const s = lunarToSolar(1, lunarMonth, lunarYear, false); return `${s.year}-${pad(s.month)}-${pad(s.day)}`; } catch { return null; }
-}
 
 /** Tự động phát hiện quan hệ bình hoành giữa 12 cung từ dữ liệu Hóa của lá số. */
 export function BinhHoanhPanel({ chart, lunarYear, lunarMonth, isLeap, monthlyMethod, onNhatHanOverlay }: Props) {
-  const [reviewDate, setReviewDate] = useState(() => firstSolarOfMonth(lunarYear, lunarMonth) ?? '');
+  const [reviewDate, setReviewDate] = useState(() => defaultReviewDate(lunarYear, lunarMonth) ?? '');
   const [natureLevel, setNatureLevel] = useState<NatureLevel>('type_star');
   const [layers, setLayers] = useState<TransformationLayer[]>(ALL_LAYERS);
   const [outgoing, setOutgoing] = useState(true);
@@ -38,8 +35,8 @@ export function BinhHoanhPanel({ chart, lunarYear, lunarMonth, isLeap, monthlyMe
   const [focusVariable, setFocusVariable] = useState<string | null>(null);
   const [mode, setMode] = useState<Mode>('nhat_han');
 
-  // Follow the Lưu niên / Nguyệt hạn chosen in the limit lookup.
-  useEffect(() => { if (!isLeap) { const iso = firstSolarOfMonth(lunarYear, lunarMonth); if (iso) setReviewDate(iso); } }, [lunarYear, lunarMonth, isLeap]);
+  // Follow the Lưu niên / Nguyệt hạn chosen in the limit lookup; the current month opens on today.
+  useEffect(() => { if (!isLeap) { const iso = defaultReviewDate(lunarYear, lunarMonth); if (iso) setReviewDate(iso); } }, [lunarYear, lunarMonth, isLeap]);
 
   const lunar = useMemo(() => {
     const [y, m, d] = reviewDate.split('-').map(Number);
