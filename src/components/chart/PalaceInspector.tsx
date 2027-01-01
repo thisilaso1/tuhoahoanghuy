@@ -4,6 +4,7 @@ import { getBirthYearTransformations, getPalaceTransformationProfile } from '../
 import type { BirthYearTransformation, TuHoaSchool } from '../../domain/tuHoaEngine';
 import { getDisplayedPalaceStars } from '../../domain/starVisibility';
 import { findNamPhaiLaiNhanPalace } from '../../domain/namPhaiPalaceRelationEngine';
+import { calculateDynamicPalaces, type LuuNienMethod } from '../../domain/dynamicPalaces';
 import type { ChartLayerVisibility } from './NatalChart12';
 import { useApp } from '../../context/AppContext';
 import { Sparkles, X, ArrowUpRight, ArrowDownLeft, ShieldCheck } from 'lucide-react';
@@ -16,6 +17,8 @@ interface PalaceInspectorProps {
   school: TuHoaSchool;
   layers: ChartLayerVisibility;
   showLaiNhan?: boolean;
+  showDynamicPalaces?: boolean;
+  luuNienMethod?: LuuNienMethod;
 }
 
 export const PalaceInspector: React.FC<PalaceInspectorProps> = ({
@@ -25,6 +28,8 @@ export const PalaceInspector: React.FC<PalaceInspectorProps> = ({
   school,
   layers,
   showLaiNhan = true,
+  showDynamicPalaces = true,
+  luuNienMethod = 'tieu_han',
 }) => {
   const { sendMessageToThienCo, navigateTo } = useApp();
   const { majorStars: displayedMajorStars, minorStars: displayedMinorStars } = getDisplayedPalaceStars(palace, school);
@@ -35,6 +40,9 @@ export const PalaceInspector: React.FC<PalaceInspectorProps> = ({
   const visibleIncoming = profile.incoming;
   const laiNhan = school === 'nam_phai' && showLaiNhan ? findNamPhaiLaiNhanPalace(chart) : null;
   const isLaiNhan = laiNhan?.status === 'FOUND' && laiNhan.palace.index === palace.index;
+  const dynamicInfo = school === 'nam_phai' && showDynamicPalaces
+    ? calculateDynamicPalaces(chart, chart.forecastYear, luuNienMethod).find((item) => item.chiIndex === palace.index)
+    : null;
 
   // Tam Phương Tứ Chính
   const oppositePalace = chart.palaces[(palace.index + 6) % 12];
@@ -69,6 +77,20 @@ export const PalaceInspector: React.FC<PalaceInspectorProps> = ({
             Đại Hạn: {palace.decade.startAge}–{palace.decade.endAge} tuổi · Năm xem {chart.forecastYear} ·{' '}
             {palace.isAnnualLimit ? `Tiểu Hạn tại đây (${chart.forecastYear - chart.lunarDate.year + 1} tuổi)` : 'Không có Tiểu Hạn tại cung này'} · Nguyệt Hạn tháng {palace.lunarMonth}
           </p>
+          {dynamicInfo && (dynamicInfo.dvChucNang || dynamicInfo.lnChucNang) && (
+            <div className="mt-1.5 flex flex-wrap gap-2 text-[11px]">
+              {dynamicInfo.dvChucNang && (
+                <span className="rounded border border-slate-600/60 bg-slate-800/80 px-2 py-0.5 text-stone-200">
+                  <strong>{dynamicInfo.dvChucNang}</strong> ({dynamicInfo.dvFullName}): {dynamicInfo.dvMeaning}
+                </span>
+              )}
+              {dynamicInfo.lnChucNang && (
+                <span className="rounded border border-rose-500/40 bg-rose-950/40 px-2 py-0.5 text-rose-200">
+                  <strong>{dynamicInfo.lnChucNang}</strong> ({dynamicInfo.lnFullName}): {dynamicInfo.lnMeaning}
+                </span>
+              )}
+            </div>
+          )}
         </div>
         <button
           onClick={onClose}

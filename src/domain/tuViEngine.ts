@@ -25,6 +25,7 @@ import {
 import { getStarPrimaryElementLabel, STAR_ID_BY_NAME } from './starElements';
 import { getStarBrightness, NAM_PHAI_BRIGHTNESS_PROFILE_ID } from './starBrightness';
 import { calculateFirstMonthlyLimitBranchIndex, calculateTieuHanBranchIndex, getAnnualAgeAtBranch } from './annualLimits';
+import { attachDynamicPalaceFields } from './dynamicPalaces';
 import { getNamPhaiStarIdForName, NAM_PHAI_PROFILE_ID, NAM_PHAI_STAR_REGISTRY } from './namPhaiStarRegistry';
 
 // 14 Chính Tinh
@@ -531,7 +532,26 @@ export function generateNatalChart(input: BirthInput): NatalChart {
   });
 
   const napAm = NAP_AM_TABLE[`${birthCanChiYear.stem} ${birthCanChiYear.branch}`] || 'Bình Địa Mộc';
-  const forecastCanChi = getYearCanChi(input.forecastYear || 2026);
+  const forecastYear = input.forecastYear || 2026;
+  const forecastCanChi = getYearCanChi(forecastYear);
+
+  const enrichedPalaces = attachDynamicPalaceFields(
+    {
+      gender: input.gender,
+      lunarDate: { year: lYear, month: lMonth, day: lDay, isLeap },
+      birthCanChi: {
+        year: birthCanChiYear,
+        month: birthCanChiMonth,
+        day: birthCanChiDay,
+        hour: birthCanChiHour,
+      },
+      cuc,
+      palaces,
+      forecastYear,
+    },
+    forecastYear,
+    'tieu_han',
+  );
 
   return {
     id: `chart-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
@@ -555,8 +575,8 @@ export function generateNatalChart(input: BirthInput): NatalChart {
     cuc,
     menhPalaceIndex: menhIndex,
     thanPalaceIndex: thanIndex,
-    palaces,
-    forecastYear: input.forecastYear || 2026,
+    palaces: enrichedPalaces,
+    forecastYear,
     forecastCanChi,
     notes: input.notes,
     createdAt: new Date().toISOString(),

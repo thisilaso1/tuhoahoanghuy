@@ -1,5 +1,6 @@
 import { NatalChart, Palace, Hexagram, TransformationType, Star } from '../domain/types';
 import { FlyingTransformation, BirthYearTransformation } from '../domain/tuHoaEngine';
+import type { LuuNienMethod } from '../domain/dynamicPalaces';
 
 export type ChatRole = 'user' | 'assistant' | 'system';
 
@@ -77,4 +78,5 @@ export interface AISettings {
   modelName: string;
   temperature: number;
   school: 'kham_thien' | 'nam_phai';
+  luuNienMethod?: LuuNienMethod;
 }

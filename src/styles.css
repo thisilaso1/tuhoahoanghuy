@@ -799,7 +799,24 @@ h1, h2, h3, h4, .font-serif {
 .chart-theme .palace-age-years strong { color: var(--chart-accent); font-size: 9px; font-weight: 700; overflow-wrap: anywhere; }
 .chart-theme .palace-cell-heading, .chart-theme .palace-cell-footer { border-color: var(--chart-border); }
 /* Footer row */
-.chart-theme .palace-cell-footer { display: flex; align-items: center; justify-content: space-between; margin-top: auto; padding-top: 4px; font-size: 10px; border-top: 1px solid color-mix(in srgb, var(--chart-border) 60%, transparent); }
+.chart-theme .palace-bottom-stack { display: flex; flex-direction: column; gap: 3px; margin-top: auto; width: 100%; }
+.chart-theme .palace-dynamic-footer { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding-top: 4px; border-top: 1px dashed color-mix(in srgb, var(--chart-border) 62%, transparent); line-height: 1.2; }
+.chart-theme .palace-dv-badge, .chart-theme .palace-ln-badge { position: relative; flex: 1 1 0; min-width: 0; font-size: 10.5px; font-weight: 500; letter-spacing: .01em; white-space: nowrap; }
+.chart-theme .palace-dv-badge[title], .chart-theme .palace-ln-badge[title] { cursor: help; }
+.chart-theme .palace-dv-badge { text-align: left; color: #4B5563; }
+.chart-theme .palace-ln-badge { text-align: right; color: #9F1239; }
+.chart-theme .palace-dv-badge.is-menh { font-weight: 800; color: #1F2937; text-decoration: underline; text-underline-offset: 2px; }
+.chart-theme .palace-ln-badge.is-menh { font-weight: 800; color: #881337; text-decoration: underline; text-underline-offset: 2px; }
+.chart-theme-parchment .palace-dv-badge { color: #574B3A; }
+.chart-theme-parchment .palace-dv-badge.is-menh { color: #2D2418; }
+.chart-theme-parchment .palace-ln-badge { color: #9B2226; }
+.chart-theme-parchment .palace-ln-badge.is-menh { color: #7F1D1D; }
+.chart-theme-night .palace-dv-badge { color: #CBD5E1; }
+.chart-theme-night .palace-dv-badge.is-menh { color: #F8FAFC; }
+.chart-theme-night .palace-ln-badge { color: #FDA4AF; }
+.chart-theme-night .palace-ln-badge.is-menh { color: #FB7185; }
+.chart-theme .palace-dynamic-footer .palace-trang-sinh-stage { flex: 0 0 auto; margin-top: 0; padding-top: 0; font-size: 10.5px; }
+.chart-theme .palace-cell-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 0; padding-top: 3px; font-size: 10px; border-top: 1px solid color-mix(in srgb, var(--chart-border) 60%, transparent); }
 .chart-theme .palace-month { color: var(--chart-muted); }
 .chart-theme .palace-month-current { color: var(--chart-good); font-weight: 800; }
 .chart-theme .palace-month small { font-size: 8px; letter-spacing: .04em; }
@@ -1073,6 +1090,8 @@ h1, h2, h3, h4, .font-serif {
   .chart-theme .chart-info-row .chart-data-value, .chart-theme .chart-info-row .chart-data-emphasis, .chart-theme .chart-info-row .chart-data-forecast { font-size: 8px; text-align: left; }
   .chart-theme .chart-center-foot { font-size: 6px; letter-spacing: .04em; }
   .chart-theme .chart-subject-slogan { font-size: 7px; }
+  .chart-theme .palace-dynamic-footer { gap: 2px; padding-top: 3px; }
+  .chart-theme .palace-dv-badge, .chart-theme .palace-ln-badge, .chart-theme .palace-dynamic-footer .palace-trang-sinh-stage { font-size: 8px; }
 }
 .chart-theme .chart-info-row-menh-chu { align-items: center; margin-block: 3px; padding: 6px 9px; border: 1px solid color-mix(in srgb, var(--chart-accent) 30%, var(--chart-border)); border-radius: 8px; background: color-mix(in srgb, var(--chart-accent) 8%, var(--chart-cell)); }
 .chart-theme .chart-info-row-menh-chu .chart-data-label { color: var(--chart-accent); font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
@@ -1122,7 +1141,7 @@ h1, h2, h3, h4, .font-serif {
 .chart-export-frame.chart-school-nam-phai .nam-phai-relation-line.xung-chieu { stroke: #2563eb; stroke-dasharray: 10 6; }
 .chart-export-frame.chart-school-nam-phai .nam-phai-relation-line.giap-cung { stroke: #b7791f; stroke-width: 1.8px; stroke-dasharray: 2 5; }
 .chart-export-frame.chart-school-nam-phai .palace-cell.lai-nhan-palace { box-shadow: inset 0 0 0 2px #8b5cf6; }
-.chart-export-frame.chart-school-nam-phai .nam-phai-lai-nhan-badge { position: absolute; inset-inline-start: 8px; inset-block-end: 8px; z-index: 6; border: 1px solid #8b5cf6; border-radius: 999px; padding: 2px 6px; color: #6d28d9; background: rgba(245, 243, 255, .95); font-size: 9px; font-weight: 800; letter-spacing: .06em; }
+.chart-export-frame.chart-school-nam-phai .nam-phai-lai-nhan-badge { position: absolute; inset-inline-start: 8px; inset-block-end: 48px; z-index: 6; border: 1px solid #8b5cf6; border-radius: 999px; padding: 2px 6px; color: #6d28d9; background: rgba(245, 243, 255, .95); font-size: 9px; font-weight: 800; letter-spacing: .06em; }
 .chart-export-frame.chart-school-nam-phai .palace-cell:focus-visible { outline: 3px solid #2563eb; outline-offset: -3px; }
 .chart-export-frame.chart-school-nam-phai .palace-cell.nam-phai-relation-self { box-shadow: inset 0 0 0 2px #0f172a, 0 0 0 2px #0f172a; }
 .chart-export-frame.chart-school-nam-phai .palace-cell.nam-phai-relation-tam-hop { background: color-mix(in srgb, var(--chart-cell) 84%, #10b981 16%); }
@@ -1589,6 +1608,8 @@ h1, h2, h3, h4, .font-serif {
   .chart-theme .chart-info-row .chart-data-value, .chart-theme .chart-info-row .chart-data-emphasis, .chart-theme .chart-info-row .chart-data-forecast { font-size: 8px; text-align: left; }
   .chart-theme .chart-center-foot { font-size: 6px; letter-spacing: .04em; }
   .chart-theme .chart-subject-slogan { font-size: 7px; }
+  .chart-theme .palace-dynamic-footer { gap: 2px; padding-top: 3px; }
+  .chart-theme .palace-dv-badge, .chart-theme .palace-ln-badge, .chart-theme .palace-dynamic-footer .palace-trang-sinh-stage { font-size: 8px; }
 }
 
 .dao-si-donate { position: fixed; right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); z-index: 40; text-align: center; }
@@ -1677,3 +1698,19 @@ h1, h2, h3, h4, .font-serif {
 
 /* Nhật hạn di khí: khi kẻ phi khí lên lá số, làm mờ các đường Phi Hóa thường để dễ nhìn. */
 .tuhoa-svg-overlay.nhat-han-overlay-on .phi-hoa-edge { opacity: 0.18; }
+
+/* A narrow palace cannot fit three unbroken labels side by side. */
+.chart-theme .palace-bottom-stack:has(.palace-dynamic-footer) {
+  container-type: inline-size;
+}
+@container (max-width: 178px) {
+  .chart-theme .palace-dynamic-footer {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+  }
+  .chart-theme .palace-dynamic-footer > span {
+    flex: none;
+    font-size: 10px;
+  }
+}

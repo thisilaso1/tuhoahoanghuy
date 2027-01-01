@@ -66,6 +66,11 @@ export interface Palace {
   annualAge: number; // Tiểu hạn tuổi
   isAnnualLimit: boolean;
   lunarMonth: number; // Nguyệt hạn
+  vongTruongSinh?: string; // Vòng Tràng Sinh bản mệnh ("Tràng Sinh", "Mộc Dục", ...)
+  dvChucNang?: string | null; // Cung chức năng Đại Vận ("ĐV.MỆNH", "ĐV.TÀI", ...)
+  lnChucNang?: string | null; // Cung chức năng Lưu Niên ("LN.MỆNH", "LN.TÀI", ...)
+  isDvMenh?: boolean; // true nếu là cung ĐV.MỆNH hiện tại
+  isLnMenh?: boolean; // true nếu là cung LN.MỆNH hiện tại
   triet?: boolean;
   tuan?: boolean;
 }

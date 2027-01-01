@@ -12,10 +12,13 @@ import { ELEMENT_IDS, ELEMENT_LABEL } from '../../domain/starElements';
 import { PhiHoaVisibility } from './PhiHoaFilterPanel';
 import { NamPhaiRelationOverlay } from './NamPhaiRelationOverlay';
 import { findNamPhaiLaiNhanPalace, getNamPhaiPalaceRelations } from '../../domain/namPhaiPalaceRelationEngine';
+import { calculateDynamicPalaces, type LuuNienMethod } from '../../domain/dynamicPalaces';
 
 export interface ChartLayerVisibility {
   showBirthYear: boolean;
   showAnnual: boolean;
+  /** Hiển thị nhãn cung chức năng Đại Vận (ĐV.*) và Lưu Niên (LN.*) ở chân mỗi cung. */
+  showDynamicPalaces?: boolean;
   /** Khâm Thiên: mark the Tứ Hóa of the viewing year's stem (Phi Hóa Lưu niên). */
   showAnnualPhiHoa?: boolean;
   /** Khâm Thiên: mark the Tứ Hóa of the selected lunar month's stem (Phi Hóa Nguyệt hạn). */
@@ -47,6 +50,7 @@ interface NatalChart12Props {
   nhatHanOverlay?: NhatHanOverlay | null;
   showNhatHan?: boolean;
   onToggleNhatHan?: () => void;
+  luuNienMethod?: LuuNienMethod;
 }
 
 // Tọa độ lưới 4x4 truyền thống
@@ -127,6 +131,7 @@ export const NatalChart12: React.FC<NatalChart12Props> = ({
   nhatHanOverlay = null,
   showNhatHan = true,
   onToggleNhatHan,
+  luuNienMethod = 'tieu_han',
 }) => {
   const chartRef = useRef<HTMLDivElement>(null);
   // Bật/tắt đường phi khí Nhật hạn ngay trên lá số; nhớ trên máy.
@@ -168,6 +173,10 @@ export const NatalChart12: React.FC<NatalChart12Props> = ({
     }
   }
   const palaceAgeMappings = getPalaceAgeMappings(chart.palaces, chart.lunarDate.year, palaceAgeOptions);
+  const showDynamicPalaces = school === 'nam_phai' && layers.showDynamicPalaces !== false;
+  const dynamicPalaceByIndex = showDynamicPalaces ? new Map(
+    calculateDynamicPalaces(chart, chart.forecastYear, luuNienMethod).map((item) => [item.chiIndex, item]),
+  ) : null;
   const laiNhan = school === 'nam_phai' && namPhaiRelationOptions.laiNhan ? findNamPhaiLaiNhanPalace(chart) : null;
   const isYangYear = STEMS.indexOf(chart.birthCanChi.year.stem) % 2 === 0;
   const isYinYangAligned = isYangYear === (chart.gender === 'Nam');
@@ -237,6 +246,9 @@ export const NatalChart12: React.FC<NatalChart12Props> = ({
               annualHuas={annualTransformations.filter((item) => item.palaceIndex === palace.index)}
               periodHuas={periodHuas.filter((item) => item.palaceIndex === palace.index)}
               palaceAgeMapping={palaceAgeMappings.find((item) => item.palaceId === `palace-${palace.index}`) ?? null}
+              dynamicPalace={dynamicPalaceByIndex?.get(palace.index) ?? null}
+              showDynamicPalaces={showDynamicPalaces}
+              luuNienMethod={luuNienMethod}
               school={school}
               gridRow={row}
               gridColumn={col}

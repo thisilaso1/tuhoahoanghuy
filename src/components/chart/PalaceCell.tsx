@@ -11,6 +11,7 @@ import { getNamPhaiMinorStarBrightness } from '../../domain/starBrightness';
 import { getAnnualDisplayRule, getNatalDisplayRule, groupStarsForNamPhai } from '../../domain/namPhaiStarDisplay';
 import type { RenderableNamPhaiStar } from '../../domain/namPhaiStarDisplay';
 import { StarName } from './StarName';
+import type { CungLaSo, LuuNienMethod } from '../../domain/dynamicPalaces';
 
 interface PalaceCellProps {
   palace: Palace;
@@ -37,6 +38,9 @@ interface PalaceCellProps {
   onClearPalaceSelection?: () => void;
   isLaiNhan?: boolean;
   relationRole?: 'self' | 'tam-hop' | 'xung-chieu' | 'giap-cung' | null;
+  dynamicPalace?: CungLaSo | null;
+  showDynamicPalaces?: boolean;
+  luuNienMethod?: LuuNienMethod;
 }
 
 const BRIGHTNESS_SHORT: Record<string, string> = { Miếu: 'M', Vượng: 'V', Đắc: 'Đ', Hãm: 'H', Bình: 'B' };
@@ -79,9 +83,24 @@ export const PalaceCell: React.FC<PalaceCellProps> = ({
   onClearPalaceSelection,
   isLaiNhan = false,
   relationRole = null,
+  dynamicPalace = null,
+  showDynamicPalaces = true,
+  luuNienMethod = 'tieu_han',
 }) => {
   const { majorStars: displayedMajorStars, minorStars: allDisplayedMinorStars } = getDisplayedPalaceStars(palace, school);
   const trangSinhStage = school === 'nam_phai' ? allDisplayedMinorStars.find((star) => TRANG_SINH_STAGES.has(star.name)) : undefined;
+  const vongTruongSinhLabel = dynamicPalace?.vongTruongSinh || trangSinhStage?.name || palace.vongTruongSinh || '';
+  const dvChucNang = dynamicPalace ? dynamicPalace.dvChucNang : (palace.dvChucNang ?? null);
+  const lnChucNang = dynamicPalace ? dynamicPalace.lnChucNang : (palace.lnChucNang ?? null);
+  const isDvMenh = dynamicPalace ? dynamicPalace.isDvMenh : Boolean(palace.isDvMenh);
+  const isLnMenh = dynamicPalace ? dynamicPalace.isLnMenh : Boolean(palace.isLnMenh);
+  const dvTooltip = dvChucNang
+    ? `Đại Vận${dynamicPalace?.dvRange ? ` (${dynamicPalace.dvRange.startAge}–${dynamicPalace.dvRange.endAge} tuổi)` : ''} · ${dynamicPalace?.dvFullName ?? dvChucNang}${dynamicPalace?.dvMeaning ? `: ${dynamicPalace.dvMeaning}` : ''}`
+    : undefined;
+  const lnMethodLabel = luuNienMethod === 'thai_tue' ? 'Thái Tuế Lưu Niên' : 'Tiểu Hạn';
+  const lnTooltip = lnChucNang
+    ? `Lưu Niên ${annualLimitYear} (${lnMethodLabel}) · ${dynamicPalace?.lnFullName ?? lnChucNang}${dynamicPalace?.lnMeaning ? `: ${dynamicPalace.lnMeaning}` : ''}`
+    : undefined;
   const displayedMinorStars = school === 'nam_phai'
     ? allDisplayedMinorStars.filter((star) => !TRANG_SINH_STAGES.has(star.name))
     : allDisplayedMinorStars;
@@ -314,23 +333,50 @@ export const PalaceCell: React.FC<PalaceCellProps> = ({
         )}
       </div>
 
-      {trangSinhStage && (
-        <div className="palace-trang-sinh-stage" aria-label={`Vòng Tràng Sinh: ${trangSinhStage.name}`}>
-          {trangSinhStage.name}
-        </div>
-      )}
+      <div className="palace-bottom-stack">
+        {showDynamicPalaces && (dvChucNang || vongTruongSinhLabel || lnChucNang) ? (
+          <div className="palace-dynamic-footer" aria-label="Cung chức năng Đại Vận, Vòng Tràng Sinh và Lưu Niên">
+            <span
+              className={`palace-dv-badge ${isDvMenh ? 'is-menh' : ''}`}
+              title={dvTooltip}
+              data-tooltip={dvTooltip}
+              aria-label={dvTooltip}
+            >
+              {dvChucNang ?? ''}
+            </span>
+            <span
+              className="palace-trang-sinh-stage"
+              aria-label={vongTruongSinhLabel ? `Vòng Tràng Sinh: ${vongTruongSinhLabel}` : undefined}
+            >
+              {vongTruongSinhLabel}
+            </span>
+            <span
+              className={`palace-ln-badge ${isLnMenh ? 'is-menh' : ''}`}
+              title={lnTooltip}
+              data-tooltip={lnTooltip}
+              aria-label={lnTooltip}
+            >
+              {lnChucNang ?? ''}
+            </span>
+          </div>
+        ) : trangSinhStage ? (
+          <div className="palace-trang-sinh-stage" aria-label={`Vòng Tràng Sinh: ${trangSinhStage.name}`}>
+            {trangSinhStage.name}
+          </div>
+        ) : null}
 
-      {/* ══ FOOTER: Nguyệt hạn + Tiểu Hạn ══ */}
-      <div className="palace-cell-footer">
-        <span className={`palace-month ${isSelectedLunarMonth ? 'palace-month-current' : ''}`} title={`Nguyệt Hạn tháng ${lunarMonth} âm lịch`}>
-          {showLimitLabels ? 'NH.' : 'Nguyệt '}{lunarMonth}{isSelectedLunarMonth && <small> · ĐANG XEM</small>}
-        </span>
-        {showAnnual && isLuuNienMenh && <span className="palace-annual font-semibold" title="Lưu niên Mệnh">LN.Mệnh</span>}
-        {showAnnual && palace.isAnnualLimit && (
-          <span className="palace-annual font-semibold" title={`Cung an Tiểu Hạn năm ${annualLimitYear}, tuổi mụ ${annualLimitAge}`}>
-            {showLimitLabels ? `TH.${annualLimitAge}` : `TH ${annualLimitYear} · ${annualLimitAge}t`}
+        {/* ══ FOOTER: Nguyệt hạn + Tiểu Hạn ══ */}
+        <div className="palace-cell-footer">
+          <span className={`palace-month ${isSelectedLunarMonth ? 'palace-month-current' : ''}`} title={`Nguyệt Hạn tháng ${lunarMonth} âm lịch`}>
+            {showLimitLabels ? 'NH.' : 'Nguyệt '}{lunarMonth}{isSelectedLunarMonth && <small> · ĐANG XEM</small>}
           </span>
-        )}
+          {!showDynamicPalaces && showAnnual && isLuuNienMenh && <span className="palace-annual font-semibold" title="Lưu niên Mệnh">LN.Mệnh</span>}
+          {showAnnual && palace.isAnnualLimit && (
+            <span className="palace-annual font-semibold" title={`Cung an Tiểu Hạn năm ${annualLimitYear}, tuổi mụ ${annualLimitAge}`}>
+              {showLimitLabels ? `TH.${annualLimitAge}` : `TH ${annualLimitYear} · ${annualLimitAge}t`}
+            </span>
+          )}
+        </div>
       </div>
     </article>
   );

@@ -192,6 +192,61 @@ export const CaiDatView: React.FC = () => {
                 </div>
               </label>
             </div>
+
+            {localSettings.school === 'nam_phai' && <div className="pt-4 border-t border-amber-900/20">
+              <div className="text-xs font-semibold uppercase tracking-wider text-amber-400 mb-2">
+                Phương Pháp An Cung Lưu Niên (LN.MỆNH)
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label
+                  className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition ${
+                    (localSettings.luuNienMethod ?? 'tieu_han') === 'tieu_han'
+                      ? 'border-amber-500/80 bg-amber-950/30'
+                      : 'border-slate-800 bg-slate-950/60'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="luuNienMethod"
+                    checked={(localSettings.luuNienMethod ?? 'tieu_han') === 'tieu_han'}
+                    onChange={() => setLocalSettings({ ...localSettings, luuNienMethod: 'tieu_han' })}
+                    className="mt-0.5 text-amber-500"
+                  />
+                  <div>
+                    <div className="font-serif font-bold text-amber-200 text-sm">
+                      An theo Tiểu Hạn (Mặc định)
+                    </div>
+                    <p className="text-xs text-stone-400 mt-1">
+                      Khởi từ cung Tam Hợp tuổi sinh, Nam đếm thuận, Nữ đếm nghịch đến năm xem hạn để đặt LN.MỆNH.
+                    </p>
+                  </div>
+                </label>
+
+                <label
+                  className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition ${
+                    localSettings.luuNienMethod === 'thai_tue'
+                      ? 'border-amber-500/80 bg-amber-950/30'
+                      : 'border-slate-800 bg-slate-950/60'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="luuNienMethod"
+                    checked={localSettings.luuNienMethod === 'thai_tue'}
+                    onChange={() => setLocalSettings({ ...localSettings, luuNienMethod: 'thai_tue' })}
+                    className="mt-0.5 text-amber-500"
+                  />
+                  <div>
+                    <div className="font-serif font-bold text-amber-200 text-sm">
+                      An theo Địa Chi năm xem (Thái Tuế Lưu Niên)
+                    </div>
+                    <p className="text-xs text-stone-400 mt-1">
+                      Đặt trực tiếp LN.MỆNH tại cung có Địa Chi trùng Địa Chi năm xem hạn (ví dụ năm Đinh Mùi đặt tại cung Mùi).
+                    </p>
+                  </div>
+                </label>
+              </div>
+            </div>}
           </div>
         </section>
 

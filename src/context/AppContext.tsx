@@ -4,6 +4,8 @@ import { generateNatalChart } from '../domain/tuViEngine';
 import { generateServerNamPhaiChart } from '../api/namPhai';
 import { getYearCanChi, solarToLunar } from '../domain/lunarCalendar';
 import { calculateAnnualLimitState, getAnnualAgeAtBranch } from '../domain/annualLimits';
+import { attachDynamicPalaceFields } from '../domain/dynamicPalaces';
+import { lunarToday } from '../domain/lunarToday';
 import { AISettings, ChatMessage } from '../ai/types';
 import { ThienCoCopilot } from '../ai/copilot';
 
@@ -82,7 +84,7 @@ const EMPTY_INPUT: BirthInput = {
   time: '12:00',
   gender: 'Nam',
   calendar: 'solar',
-  forecastYear: 2026,
+  forecastYear: lunarToday().lYear,
   notes: '',
 };
 
@@ -92,6 +94,7 @@ const DEFAULT_SETTINGS: AISettings = {
   modelName: 'gemini-1.5-pro',
   temperature: 0.7,
   school: 'kham_thien',
+  luuNienMethod: 'tieu_han',
 };
 
 const INITIAL_GREETING: ChatMessage = {
@@ -171,7 +174,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return [];
   });
 
-  const [activeChart, setActiveChart] = useState<NatalChart>(() => {
+  const [sourceChart, setActiveChart] = useState<NatalChart>(() => {
     return savedCharts[0] || initialChart;
   });
 
@@ -223,12 +226,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [settings, setSettings] = useState<AISettings>(() => {
     try {
       const saved = localStorage.getItem('hoai_nguyet_settings');
-      if (saved) return JSON.parse(saved);
+      if (saved) return { ...DEFAULT_SETTINGS, ...JSON.parse(saved) };
     } catch (e) {
       console.warn('Lỗi đọc settings', e);
     }
     return DEFAULT_SETTINGS;
   });
+
+  // Server and saved charts may lack labels or have a previous method's labels.
+  const activeChart = useMemo(() => settings.school === 'nam_phai'
+    ? { ...sourceChart, palaces: attachDynamicPalaceFields(sourceChart, sourceChart.forecastYear, settings.luuNienMethod) }
+    : sourceChart, [sourceChart, settings.school, settings.luuNienMethod]);
 
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>(() => {
     try {
@@ -316,16 +324,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const annualState = calculateAnnualLimitState(current, year);
       const tieuHanIndex = annualState.tieuHan.branchIndex;
       const lunarMonthByBranch = new Map(annualState.monthlyLimits.map((limit) => [limit.branchIndex, limit.month]));
+      const updatedPalaces = current.palaces.map((palace) => ({
+        ...palace,
+        annualAge: getAnnualAgeAtBranch(current.birthCanChi.year.branch, current.gender, palace.index),
+        isAnnualLimit: palace.index === tieuHanIndex,
+        lunarMonth: lunarMonthByBranch.get(palace.index) ?? palace.lunarMonth,
+      }));
       const nextChart: NatalChart = {
         ...current,
         forecastYear: year,
         forecastCanChi: getYearCanChi(year),
-        palaces: current.palaces.map((palace) => ({
-          ...palace,
-          annualAge: getAnnualAgeAtBranch(current.birthCanChi.year.branch, current.gender, palace.index),
-          isAnnualLimit: palace.index === tieuHanIndex,
-          lunarMonth: lunarMonthByBranch.get(palace.index) ?? palace.lunarMonth,
-        })),
+        palaces: updatedPalaces,
       };
       setSavedCharts((saved) => saved.map((chart) => chart.id === nextChart.id ? nextChart : chart));
       return nextChart;

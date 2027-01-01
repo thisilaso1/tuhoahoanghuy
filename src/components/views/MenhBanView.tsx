@@ -21,7 +21,10 @@ import { getMonthCanChi } from '../../domain/lunarCalendar';
 import { lunarToday } from '../../domain/lunarToday';
 import { collectLayeredTransformations } from '../../domain/dailyLimits';
 import { AgeMatchMode, PalaceAgeOptions } from '../../domain/palaceAge';
+import type { LuuNienMethod } from '../../domain/dynamicPalaces';
 import {
+  ChevronLeft,
+  ChevronRight,
   Download,
   Eye,
   EyeOff,
@@ -46,10 +49,17 @@ export const MenhBanView: React.FC = () => {
     updateSettings,
   } = useApp();
 
-  const [layers, setLayers] = useState<ChartLayerVisibility>({
+  const [layers, setLayers] = useState<ChartLayerVisibility>(() => ({
     showBirthYear: true,
     showAnnual: true,
-  });
+    showDynamicPalaces: (() => {
+      try { return localStorage.getItem('hoai_nguyet_show_dynamic_palaces') !== '0'; } catch { return true; }
+    })(),
+  }));
+  const luuNienMethod: LuuNienMethod = settings.luuNienMethod ?? 'tieu_han';
+  const changeLuuNienMethod = (method: LuuNienMethod) => {
+    updateSettings({ luuNienMethod: method });
+  };
   const [selectedPhiPalaceIndices, setSelectedPhiPalaceIndices] = useState<number[]>([]);
   const [nhatHanOverlay, setNhatHanOverlay] = useState<NhatHanOverlay | null>(null);
   // Bật/tắt đường phi khí Nhật hạn trên lá số (nút trên lá số và trong Tiện ích lá số); nhớ trên máy.
@@ -107,7 +117,13 @@ export const MenhBanView: React.FC = () => {
   };
 
   const toggleLayer = (key: keyof ChartLayerVisibility) => {
-    setLayers((prev) => ({ ...prev, [key]: !prev[key] }));
+    setLayers((prev) => {
+      const nextValue = key === 'showDynamicPalaces' ? !(prev.showDynamicPalaces !== false) : !prev[key];
+      if (key === 'showDynamicPalaces') {
+        try { localStorage.setItem('hoai_nguyet_show_dynamic_palaces', nextValue ? '1' : '0'); } catch { /* ignore */ }
+      }
+      return { ...prev, [key]: nextValue };
+    });
   };
 
   const togglePhiPalace = (index: number) => {
@@ -190,8 +206,30 @@ export const MenhBanView: React.FC = () => {
       <div className="chart-workspace-toolbar mb-4 flex flex-col gap-3 rounded-2xl p-3 shadow-xl backdrop-blur-md">
         {/* Action Buttons & Layer Controls */}
         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-          <LimitNumberInput key={activeChart.forecastYear} label="Năm xem" value={activeChart.forecastYear}
-            min={earliestForecastYear} max={2199} onChange={changeLookupYear} />
+          <div className="inline-flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => changeLookupYear(Math.max(earliestForecastYear, activeChart.forecastYear - 1))}
+              disabled={activeChart.forecastYear <= earliestForecastYear}
+              className="flex h-[34px] w-[28px] items-center justify-center rounded-lg border border-slate-700 bg-slate-900/80 text-stone-200 hover:bg-slate-800 disabled:opacity-40 transition"
+              title="Lùi 1 năm xem hạn"
+              aria-label="Lùi 1 năm xem hạn"
+            >
+              <ChevronLeft size={14} />
+            </button>
+            <LimitNumberInput key={activeChart.forecastYear} label="Năm xem" value={activeChart.forecastYear}
+              min={earliestForecastYear} max={2199} onChange={changeLookupYear} />
+            <button
+              type="button"
+              onClick={() => changeLookupYear(Math.min(2199, activeChart.forecastYear + 1))}
+              disabled={activeChart.forecastYear >= 2199}
+              className="flex h-[34px] w-[28px] items-center justify-center rounded-lg border border-slate-700 bg-slate-900/80 text-stone-200 hover:bg-slate-800 disabled:opacity-40 transition"
+              title="Tăng 1 năm xem hạn"
+              aria-label="Tăng 1 năm xem hạn"
+            >
+              <ChevronRight size={14} />
+            </button>
+          </div>
           <label className="chart-theme-picker chart-view-period-picker">
             <span>Chọn nhanh</span>
             <select aria-label="Chọn năm xem trong khoảng 10 năm trước hoặc sau" value={activeChart.forecastYear}
@@ -273,6 +311,32 @@ export const MenhBanView: React.FC = () => {
           >
             {layers.showAnnual ? <Eye size={13} /> : <EyeOff size={13} />} Sao Lưu · Tiểu Hạn
           </button>
+          {school === 'nam_phai' && <button
+            aria-label="Hiện cung Đại Vận / Lưu Niên"
+            onClick={() => toggleLayer('showDynamicPalaces')}
+            aria-pressed={layers.showDynamicPalaces !== false}
+            title="Bật/Tắt nhãn cung chức năng Đại Vận (ĐV.*) và Lưu Niên (LN.*) ở chân mỗi cung"
+            className={`flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium border transition ${
+              layers.showDynamicPalaces !== false
+                ? 'border-rose-400/50 bg-rose-950/40 text-rose-200'
+                : 'border-slate-800 bg-slate-900 text-stone-500'
+            }`}
+          >
+            {layers.showDynamicPalaces !== false ? <Eye size={13} /> : <EyeOff size={13} />} Cung ĐV / LN
+          </button>}
+          {school === 'nam_phai' && layers.showDynamicPalaces !== false && (
+            <label className="chart-theme-picker chart-view-period-picker" title="Cách an cung LN.MỆNH">
+              <span>An LN</span>
+              <select
+                aria-label="Phương pháp an cung Lưu Niên"
+                value={luuNienMethod}
+                onChange={(event) => changeLuuNienMethod(event.target.value as LuuNienMethod)}
+              >
+                <option value="tieu_han">Tiểu Hạn</option>
+                <option value="thai_tue">Địa Chi năm</option>
+              </select>
+            </label>
+          )}
           {school === 'kham_thien' && decadeStem && <button
             onClick={() => toggleLayer('showDecadePhiHoa')}
             aria-pressed={Boolean(layers.showDecadePhiHoa)}
@@ -378,6 +442,7 @@ export const MenhBanView: React.FC = () => {
             nhatHanOverlay={khamThienLimits ? nhatHanOverlay : null}
             showNhatHan={showNhatHan}
             onToggleNhatHan={() => setShowNhatHan(!showNhatHan)}
+            luuNienMethod={luuNienMethod}
           />
           {focusedPalaceIndex !== null && <PalaceInspector
             palace={activeChart.palaces[focusedPalaceIndex]}
@@ -386,6 +451,8 @@ export const MenhBanView: React.FC = () => {
             school={school}
             layers={layers}
             showLaiNhan={namPhaiRelationOptions.laiNhan}
+            showDynamicPalaces={layers.showDynamicPalaces}
+            luuNienMethod={luuNienMethod}
           />}
         </div>
         {school === 'nam_phai' && <PhiHoaFilterPanel
